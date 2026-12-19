@@ -1,5 +1,5 @@
 // Service worker : met toute l'application en cache pour un usage hors ligne.
-const VERSION = 'english2027-v1-1';
+const VERSION = 'english2027-v2';
 const ASSETS = [
   "./",
   "./css/app.css",
@@ -53,17 +53,14 @@ self.addEventListener('activate', event => {
   event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
 });
 
-// Cache d'abord (rapide et hors ligne), mise à jour en arrière-plan.
+// Réseau d'abord (toujours la dernière version), cache si hors ligne.
 self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
   event.respondWith(
-    caches.match(req, { ignoreSearch: true }).then(cached => {
-      const network = fetch(req).then(res => {
-        if (res && res.ok) caches.open(VERSION).then(c => c.put(req, res.clone()));
-        return res;
-      }).catch(() => cached || caches.match('./index.html'));
-      return cached || network;
-    })
+    fetch(req).then(res => {
+      if (res && res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
+      return res;
+    }).catch(() => caches.match(req, { ignoreSearch: true }).then(c => c || caches.match('./index.html')))
   );
 });

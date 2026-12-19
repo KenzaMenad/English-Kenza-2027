@@ -70,28 +70,57 @@ function pitchFor(gender) {
 
 let current = null; // garde une référence (bug Chrome : onend non déclenché sinon)
 
+// iOS / Safari : la première lecture doit partir d'un geste de l'utilisateur.
+// On « déverrouille » la synthèse vocale au premier toucher, avec une phrase muette.
+let unlocked = false;
+function unlock() {
+  if (unlocked || !ttsSupported) return;
+  unlocked = true;
+  try {
+    const u = new SpeechSynthesisUtterance(' ');
+    u.volume = 0;
+    synth.speak(u);
+  } catch (e) { /* ignoré */ }
+}
+if (ttsSupported) {
+  ['touchend', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, unlock, { capture: true, passive: true }));
+}
+
+function utter(text, gender, rate, resolve) {
+  const u = new SpeechSynthesisUtterance(text);
+  const v = voiceFor(gender);
+  if (v) u.voice = v;
+  u.lang = v ? v.lang : 'en-US';
+  u.rate = rate || state.settings.rate || 0.85;
+  u.pitch = pitchFor(gender);
+  u.volume = 1;
+  let finished = false;
+  const end = ok => { if (!finished) { finished = true; resolve(ok); } };
+  u.onend = () => end(true);
+  u.onerror = () => end(false);
+  current = u;
+  try { synth.resume(); } catch (e) { /* */ }
+  synth.speak(u);
+  // Sécurité : certains navigateurs ne déclenchent pas onend.
+  const max = Math.max(5000, text.length * 180 / u.rate);
+  setTimeout(() => end(true), max);
+}
+
 export function speak(text, { gender = 'f', rate } = {}) {
   return new Promise(resolve => {
-    if (!ttsSupported) return resolve(false);
-    const u = new SpeechSynthesisUtterance(text);
-    const v = voiceFor(gender);
-    if (v) u.voice = v;
-    u.lang = v ? v.lang : 'en-US';
-    u.rate = rate || state.settings.rate || 0.85;
-    u.pitch = pitchFor(gender);
-    let finished = false;
-    const end = ok => { if (!finished) { finished = true; resolve(ok); } };
-    u.onend = () => end(true);
-    u.onerror = () => end(false);
-    current = u;
-    synth.speak(u);
-    // Sécurité : certains navigateurs ne déclenchent pas onend.
-    const max = Math.max(4000, text.length * 160 / u.rate);
-    setTimeout(() => end(true), max);
+    if (!ttsSupported || !text) return resolve(false);
+    unlock();
+    // Safari ignore parfois une lecture lancée juste après une annulation : on laisse un court délai.
+    if (synth.speaking || synth.pending) {
+      synth.cancel();
+      setTimeout(() => utter(text, gender, rate, resolve), 120);
+    } else {
+      utter(text, gender, rate, resolve);
+    }
   });
 }
 
-export function stop() { if (ttsSupported) synth.cancel(); }
+export function stop() { if (ttsSupported && (synth.speaking || synth.pending)) synth.cancel(); }
 
 export function say(text, gender = 'f') { stop(); return speak(text, { gender }); }
 
