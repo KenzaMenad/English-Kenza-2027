@@ -446,3 +446,9 @@ button.card > svg { width: 22px; height: 22px; color: var(--taupe); }
   .avatar, .avatar-gap { width: 28px; height: 28px; font-size: 15px; }
   .chat-pic .art { width: 120px; }
 }
+.rhythm-row { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex-wrap: wrap; margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--beige); }
+.chat-cover .art { padding: 0; background: none; }
+.chat-cover .art svg { max-height: none; }
+.chat-pic .art { width: 190px; padding: 0; background: none; box-shadow: none; border-radius: 16px; overflow: hidden; }
+@media (max-width: 860px) { .chat-pic .art { width: 160px; } }
+@media (max-width: 860px) { .rhythm .daypick { gap: 5px; flex-wrap: nowrap; } .rhythm .daypick button { width: 38px; height: 38px; } }

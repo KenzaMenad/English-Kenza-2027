@@ -1,5 +1,13 @@
 // Traduction anglaise de l'interface (clé = texte français).
 export const EN = {
+ "Mon rythme": "My pace",
+ "Modifiable à tout moment": "Change it anytime",
+ "Jours de pratique": "Practice days",
+ "Durée d’une séance": "Session length",
+ "Chaque jour de pratique, l’app te propose la séance suivante du programme. Le nombre d’exercices s’adapte à la durée choisie.": "On each practice day, the app offers the next session of the program. The number of exercises adapts to the length you choose.",
+ "{n} jours par semaine · {m} min": "{n} days a week · {m} min",
+ "≈ {h} par semaine": "≈ {h} a week",
+
  "0,85× par défaut : un débit naturel mais accessible.": "0.85× by default: a natural but accessible pace.",
  "Accueil": "Home",
  "Affichage": "Display",
@@ -336,7 +344,7 @@ export const EN = {
  "Traduction spontanée": "Spontaneous translation",
  "Traduis en anglais": "Translate into English",
  "Traduis spontanément, à voix haute si possible": "Translate spontaneously, out loud if possible",
- "Trois séances par semaine : découvrir les mots en situation, les mémoriser activement, puis les utiliser à l’oral. Les mots appris reviennent ensuite dans les nouvelles séances.": "Three sessions a week: discover words in context, memorize them actively, then use them when speaking. Learned words come back in new sessions.",
+ "Chaque semaine, trois étapes : découvrir les mots en situation, les mémoriser activement, puis les utiliser à l’oral. Les mots appris reviennent ensuite dans les nouvelles séances.": "Each week, three steps: discover words in context, memorize them actively, then use them when speaking. Learned words come back in new sessions.",
  "Trouver": "Find",
  "Très bien compris": "Clearly understood",
  "Très naturel": "Very natural",

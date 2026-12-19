@@ -31,7 +31,7 @@ export async function render(el) {
       <div class="card settings-group" style="margin-top:14px">
         <div class="setting"><div class="txt"><b>${t('Jours des séances')}</b><span>${t('Choisis tes trois jours (ou plus). Le premier jour choisi accueille Discover, le deuxième Remember, le troisième Speak.')}</span></div>
           <div class="ctl daypick">${ORDER.map(d => `<button data-day="${d}" class="${s.days.includes(d) ? 'on' : ''}" title="${esc(dayName(d))}" aria-pressed="${s.days.includes(d)}">${short[d]}</button>`).join('')}</div></div>
-        ${select('duration', t('Durée des séances'), t('Le nombre d’exercices s’adapte à la durée choisie.'), [[15, '15 min'], [20, '20 min'], [25, '25 min'], [30, '30 min'], [40, '40 min']])}
+        ${select('duration', t('Durée des séances'), t('Le nombre d’exercices s’adapte à la durée choisie.'), [10, 15, 20, 25, 30, 40, 45, 60].map(m => [m, m + ' min']))}
         ${select('newPerSession', t('Nouveaux mots par séance'), t('Nombre de mots de la semaine travaillés dans une séance Remember.'), [[8, '8'], [10, '10'], [12, '12'], [15, '15']])}
         ${select('difficulty', t('Niveau de difficulté'), t('Facile : plus de choix multiples et d’indices. Exigeant : réponses écrites sans indice.'), [['easy', t('Facile')], ['normal', t('Normal')], ['hard', t('Exigeant')]])}
       </div>

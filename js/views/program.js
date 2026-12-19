@@ -1,9 +1,13 @@
-import { state } from '../store.js';
+import { state, saveSettings } from '../store.js';
 import { allWeeks, KINDS, ROADMAP, nextSession } from '../content/index.js';
 import { icons } from '../icons.js';
 import { esc, formatDate } from '../util.js';
 import { t, lang } from '../i18n.js';
-import { dayName } from '../schedule.js';
+import { dayName, DAY_SHORT_FR, DAY_SHORT_EN } from '../schedule.js';
+import { toast } from '../ui.js';
+
+const ORDER = [1, 2, 3, 4, 5, 6, 0];
+export const DURATIONS = [10, 15, 20, 25, 30, 40, 45, 60];
 
 export function render(el) {
   const weeks = allWeeks();
@@ -15,7 +19,19 @@ export function render(el) {
   el.innerHTML = `
     <div class="eyebrow">${t('Programme 2027')}</div>
     <h1>${t('Mon programme')}</h1>
-    <p class="lead">${t('Trois séances par semaine : découvrir les mots en situation, les mémoriser activement, puis les utiliser à l’oral. Les mots appris reviennent ensuite dans les nouvelles séances.')}</p>
+    <p class="lead">${t('Chaque semaine, trois étapes : découvrir les mots en situation, les mémoriser activement, puis les utiliser à l’oral. Les mots appris reviennent ensuite dans les nouvelles séances.')}</p>
+
+    <div class="card rhythm section" style="margin-top:32px">
+      <div class="row between wrap" style="gap:12px;align-items:baseline">
+        <div><div class="eyebrow">${t('Mon rythme')}</div><div class="h2" style="margin-top:4px" data-rhythm-sum></div></div>
+        <span class="tiny muted">${t('Modifiable à tout moment')}</span>
+      </div>
+      <div class="rhythm-row"><div class="small muted">${t('Jours de pratique')}</div>
+        <div class="daypick">${ORDER.map(d => `<button data-pday="${d}" class="${days.includes(d) ? 'on' : ''}" title="${esc(dayName(d))}" aria-pressed="${days.includes(d)}">${(lang() === 'en' ? DAY_SHORT_EN : DAY_SHORT_FR)[d]}</button>`).join('')}</div></div>
+      <div class="rhythm-row"><div class="small muted">${t('Durée d’une séance')}</div>
+        <div class="row wrap" style="gap:6px">${DURATIONS.map(m => `<button class="chip ${state.settings.duration === m ? 'on' : ''}" data-pdur="${m}" aria-pressed="${state.settings.duration === m}">${m} min</button>`).join('')}</div></div>
+      <div class="tiny muted" style="margin-top:12px">${t('Chaque jour de pratique, l’app te propose la séance suivante du programme. Le nombre d’exercices s’adapte à la durée choisie.')}</div>
+    </div>
 
     <div class="grid three section" style="margin-top:32px">
       ${['discover', 'remember', 'speak'].map((k, i) => `<div class="card soft">
@@ -56,4 +72,23 @@ export function render(el) {
         ${ROADMAP.map(([n, month, theme]) => `<li><b>${t('Sem.')} ${n}</b><span style="flex:1">${esc(theme)}</span><span class="tiny">${available.has(n) ? (lang() === 'en' ? 'available' : 'disponible') : esc(month)}</span></li>`).join('')}
       </ul></div>
     </div>`;
+  const sum = () => {
+    const n = state.settings.days.length, m = state.settings.duration;
+    el.querySelector('[data-rhythm-sum]').textContent = t('{n} jours par semaine · {m} min', { n, m }) + ' · ' + t('≈ {h} par semaine', { h: fmtH(n * m) });
+  };
+  const fmtH = min => min < 60 ? `${min} min` : `${Math.floor(min / 60)} h${min % 60 ? String(min % 60).padStart(2, '0') : ''}`;
+  sum();
+  el.querySelectorAll('[data-pday]').forEach(b => b.addEventListener('click', () => {
+    const d = +b.dataset.pday;
+    let ds = state.settings.days.includes(d) ? state.settings.days.filter(x => x !== d) : [...state.settings.days, d];
+    if (!ds.length) { toast(t('Garde au moins un jour.')); return; }
+    ds = ORDER.filter(x => ds.includes(x));
+    saveSettings({ days: ds, weeklyGoal: Math.max(1, Math.min(ds.length, 7)) });
+    render(el);
+  }));
+  el.querySelectorAll('[data-pdur]').forEach(b => b.addEventListener('click', () => {
+    saveSettings({ duration: +b.dataset.pdur });
+    render(el);
+  }));
+
 }
