@@ -1,0 +1,304 @@
+import { state, addWords, completeSession, saveSettings, dueWords } from '../store.js';
+import { sessionById, weekVocab, KINDS, nextSession } from '../content/index.js';
+import { icons } from '../icons.js';
+import { esc, shuffle, sample, h } from '../util.js';
+import { t } from '../i18n.js';
+import { highlightHTML } from '../highlight.js';
+import { DialoguePlayer, say, stop, loadVoices, hasUSVoice, ttsSupported } from '../speech.js';
+import { runExercises, itemForWord, clean } from '../exercises.js';
+import { priority, stage } from '../srs.js';
+import { wordId } from '../store.js';
+
+const SPEEDS = [0.75, 0.85, 1.0, 1.15];
+
+export async function render(el, [id]) {
+  const s = sessionById(id);
+  if (!s) { el.innerHTML = `<div class="empty"><div class="serif">${t('Séance introuvable')}</div><a class="btn ghost" href="#/program">${t('Mon programme')}</a></div>`; return; }
+  if (s.kind === 'discover') return discover(el, s);
+  return practice(el, s);
+}
+
+// ---------- Fin de séance ----------
+function finishScreen(el, s, { correct = 0, scored = 0, minutes = 0, added = 0 }) {
+  completeSession(s.id, scored ? Math.round(correct / scored * 100) : null, minutes);
+  const next = nextSession();
+  const rate = scored ? Math.round(correct / scored * 100) : null;
+  el.innerHTML = `<div class="empty" style="padding-top:64px">
+    <div class="eyebrow">${t('Séance terminée')}</div>
+    <div class="h1">${t('Well done.')}</div>
+    <p class="lead" style="margin:0 auto">${t('Chaque séance transforme un peu plus ton vocabulaire passif en vocabulaire actif.')}</p>
+    <div class="grid three" style="max-width:560px;margin:40px auto 0">
+      <div class="card stat"><div class="num">${minutes}</div><div class="label">${t('minutes')}</div></div>
+      <div class="card stat"><div class="num">${rate === null ? '—' : rate + '%'}</div><div class="label">${t('de réussite')}</div></div>
+      <div class="card stat"><div class="num">${added || state.words.size}</div><div class="label">${added ? t('mots ajoutés') : t('mots dans ton dictionnaire')}</div></div>
+    </div>
+    <div class="row wrap" style="justify-content:center;margin-top:36px">
+      <a class="btn" href="#/">${t('Retour à l’accueil')}</a>
+      ${next ? `<a class="btn ghost" href="#/program">${t('Voir mon programme')}</a>` : ''}
+    </div>
+  </div>`;
+}
+
+// ---------- Jour 1 : Discover ----------
+function discover(el, s) {
+  const d = s.data;
+  const w = s.weekObj;
+  let step = 0;
+  let player = null;
+  let mode = 'learning';
+  let added = 0;
+  const started = Date.now();
+  const steps = [t('Situation'), t('Dialogue'), t('Vocabulaire'), t('Vérification')];
+
+  const genderOf = line => (d.speakers[line.s] || {}).gender || 'f';
+  const nameOf = line => (d.speakers[line.s] || {}).name || line.s;
+
+  const header = () => `<div class="session-head">
+      <a class="icon-btn" href="#/program" aria-label="${t('Quitter')}">${icons.close}</a>
+      <div class="progress"><i style="width:${step / steps.length * 100}%"></i></div>
+      <span class="small muted">${step + 1} / ${steps.length}</span>
+    </div>
+    <div class="steps-nav">${steps.map((x, i) => `<span class="${i === step ? 'on' : ''}">${x}</span>`).join('')}</div>`;
+
+  const go = n => { if (player) { player.destroy(); player = null; } step = n; draw(); window.scrollTo(0, 0); };
+
+  function draw() {
+    if (step === 0) {
+      el.innerHTML = `${header()}
+        <div class="eyebrow">${t('Semaine')} ${w.week} · ${t('Jour')} 1 · Discover</div>
+        <h1>${esc(d.title)}</h1>
+        <p class="lead">${esc(d.situation)}</p>
+        <div class="row wrap" style="margin-top:20px">${Object.values(d.speakers).map(sp => `<span class="tag">${esc(sp.name)}</span>`).join('')}<span class="tag">${d.lines.length} ${t('répliques')}</span><span class="tag">${d.vocab.length} ${t('mots et expressions')}</span></div>
+        <div class="card section" style="margin-top:32px">
+          <div class="eyebrow">${t('Comment travailler ce dialogue')}</div>
+          <ol class="small" style="margin:12px 0 0;padding-left:18px;line-height:1.9;color:var(--grey)">
+            <li>${t('Écoute une première fois en Listening Mode, texte masqué : que comprends-tu ?')}</li>
+            <li>${t('Réécoute en Learning Mode en suivant le texte, phrase par phrase.')}</li>
+            <li>${t('Touche les mots pour entendre leur prononciation, puis découvre le vocabulaire.')}</li>
+          </ol>
+        </div>
+        <div class="row" style="margin-top:32px"><button class="btn" data-next>${t('Ouvrir le dialogue')} ${icons.arrow}</button></div>`;
+      el.querySelector('[data-next]').addEventListener('click', () => go(1));
+    }
+    if (step === 1) drawDialogue();
+    if (step === 2) drawVocab();
+    if (step === 3) drawCheck();
+  }
+
+  function drawDialogue() {
+    const showFr = mode === 'learning' && state.settings.showTranslations;
+    el.innerHTML = `${header()}
+      <div class="reader-toolbar">
+        <div class="player">
+          <button class="icon-btn" data-prev aria-label="${t('Phrase précédente')}">${icons.prev}</button>
+          <button class="icon-btn large solid" data-play aria-label="${t('Lecture')}">${icons.play}</button>
+          <button class="icon-btn" data-next-line aria-label="${t('Phrase suivante')}">${icons.next}</button>
+          <button class="icon-btn" data-restart aria-label="${t('Recommencer')}">${icons.restart}</button>
+          <div class="speed" role="group" aria-label="${t('Vitesse')}">${SPEEDS.map(v => `<button data-speed="${v}" class="${Math.abs(state.settings.rate - v) < 0.01 ? 'on' : ''}">${String(v).replace('.', ',')}×</button>`).join('')}</div>
+          <span class="spacer"></span>
+          <div class="segmented" role="group">
+            <button data-mode="learning" class="${mode === 'learning' ? 'on' : ''}">Learning</button>
+            <button data-mode="listening" class="${mode === 'listening' ? 'on' : ''}">Listening</button>
+          </div>
+        </div>
+        <div class="row wrap" style="margin-top:10px;gap:8px">
+          ${mode === 'learning' ? `<button class="chip" data-toggle-fr aria-pressed="${showFr}">${icons.translate} ${t('Traduction')}</button>` : `<button class="chip" data-toggle-text aria-pressed="true">${icons.eyeOff} ${t('Masquer le texte')}</button>`}
+          <button class="chip" data-nohints aria-pressed="${state.settings.noHints}">${t('Sans indices')}</button>
+          <span class="tiny muted voice-note"></span>
+        </div>
+      </div>
+      <div class="dialogue ${mode === 'listening' ? 'hide-text hide-fr' : (showFr ? '' : 'hide-fr')}">
+        ${d.lines.map((l, i) => `<div class="line" data-i="${i}">
+          <div class="who">${esc(nameOf(l))}</div>
+          <div><div class="en">${highlightHTML(l.en, { tapAll: true })}</div><div class="fr">${esc(l.fr)}</div></div>
+          <button class="icon-btn small play-one" data-one="${i}" aria-label="${t('Écouter cette phrase')}">${icons.sound}</button>
+        </div>`).join('')}
+      </div>
+      <p class="tiny muted" style="margin-top:20px">${t('Synchronisation phrase par phrase : chaque réplique est lue séparément et mise en évidence pendant sa lecture. Voix générées par ton appareil (anglais américain si disponible).')}</p>
+      <div class="row" style="margin-top:24px"><button class="btn ghost" data-back>${t('Retour')}</button><button class="btn" data-next>${t('Découvrir le vocabulaire')} ${icons.arrow}</button></div>`;
+
+    const lineEls = [...el.querySelectorAll('.line')];
+    const playBtn = el.querySelector('[data-play]');
+    player = new DialoguePlayer(d.lines, {
+      genderOf,
+      onLine: i => {
+        lineEls.forEach((x, j) => x.classList.toggle('current', j === i));
+        if (i >= 0 && lineEls[i]) {
+          const r = lineEls[i].getBoundingClientRect();
+          if (r.top < 140 || r.bottom > window.innerHeight - 90) lineEls[i].scrollIntoView({ block: 'center', behavior: 'smooth' });
+        }
+      },
+      onState: playing => { playBtn.innerHTML = playing ? icons.pause : icons.play; playBtn.setAttribute('aria-label', playing ? t('Pause') : t('Lecture')); },
+    });
+    playBtn.addEventListener('click', () => player.toggle());
+    el.querySelector('[data-prev]').addEventListener('click', () => player.prev());
+    el.querySelector('[data-next-line]').addEventListener('click', () => player.next());
+    el.querySelector('[data-restart]').addEventListener('click', () => player.restart());
+    el.querySelectorAll('[data-one]').forEach(b => b.addEventListener('click', () => player.playOne(+b.dataset.one)));
+    el.querySelectorAll('[data-speed]').forEach(b => b.addEventListener('click', () => {
+      saveSettings({ rate: +b.dataset.speed });
+      el.querySelectorAll('[data-speed]').forEach(x => x.classList.toggle('on', x === b));
+      if (player.playing) player.play();
+    }));
+    el.querySelectorAll('[data-mode]').forEach(b => b.addEventListener('click', () => { mode = b.dataset.mode; player.destroy(); drawDialogue(); }));
+    el.querySelector('[data-toggle-fr]')?.addEventListener('click', e => {
+      const b = e.currentTarget; const on = b.getAttribute('aria-pressed') !== 'true';
+      b.setAttribute('aria-pressed', on); el.querySelector('.dialogue').classList.toggle('hide-fr', !on);
+    });
+    el.querySelector('[data-toggle-text]')?.addEventListener('click', e => {
+      const b = e.currentTarget; const hidden = b.getAttribute('aria-pressed') === 'true';
+      b.setAttribute('aria-pressed', !hidden); b.innerHTML = `${hidden ? icons.eye : icons.eyeOff} ${hidden ? t('Afficher le texte') : t('Masquer le texte')}`;
+      el.querySelector('.dialogue').classList.toggle('hide-text', !hidden);
+      // en Listening, le texte visible reste sans traduction
+    });
+    el.querySelector('[data-nohints]').addEventListener('click', () => { saveSettings({ noHints: !state.settings.noHints }); player.destroy(); drawDialogue(); });
+    el.querySelector('[data-back]').addEventListener('click', () => go(0));
+    el.querySelector('[data-next]').addEventListener('click', () => go(2));
+    loadVoices().then(() => {
+      const note = el.querySelector('.voice-note');
+      if (!note) return;
+      if (!ttsSupported) note.textContent = t('La synthèse vocale n’est pas disponible sur ce navigateur.');
+      else if (!hasUSVoice()) note.innerHTML = t('Aucune voix américaine détectée : une autre voix anglaise est utilisée. Voir Paramètres → Voix pour en installer une.');
+    });
+  }
+
+  function drawVocab() {
+    // Les mots sont automatiquement enregistrés dans le dictionnaire personnel.
+    const entries = d.vocab.map(v => ({ ...v, theme: w.theme }));
+    const newOnes = addWords(entries, s.id);
+    added = Math.max(added, newOnes.length);
+    el.innerHTML = `${header()}
+      <div class="eyebrow">${t('Vocabulaire de la séance')}</div>
+      <h2>${t('{n} mots et expressions à retenir', { n: d.vocab.length })}</h2>
+      <p class="muted small">${t('Ils sont maintenant dans ton dictionnaire personnel et seront soulignés partout où ils réapparaissent. Écoute chaque mot et répète-le à voix haute.')}</p>
+      <div class="grid two" style="margin-top:24px">
+        ${d.vocab.map(v => {
+          const word = state.words.get(wordId(v.en));
+          return `<div class="card vocab-card">
+            <div class="row between" style="align-items:flex-start">
+              <div><div class="term">${esc(v.en)}</div>${v.ipa ? `<div class="ipa">${esc(v.ipa)}</div>` : ''}</div>
+              <button class="icon-btn small" data-say="${esc(v.en.replace(/[…]/g, ''))}" aria-label="${t('Écouter')}">${icons.sound}</button>
+            </div>
+            <div class="fr">${esc(v.fr)}</div>
+            <div class="use">${esc(v.use)}</div>
+            <div class="ex"><span>${esc(clean(v.ex))}</span> <button class="icon-btn small" data-say="${esc(clean(v.ex))}" style="vertical-align:middle;width:26px;height:26px" aria-label="${t('Écouter l’exemple')}">${icons.sound}</button></div>
+            ${v.def ? `<div class="tiny muted">${esc(v.def)}</div>` : ''}
+          </div>`;
+        }).join('')}
+      </div>
+      <div class="row" style="margin-top:32px"><button class="btn ghost" data-back>${t('Revoir le dialogue')}</button><button class="btn" data-next>${t('Petite vérification')} ${icons.arrow}</button></div>`;
+    el.querySelectorAll('[data-say]').forEach(b => b.addEventListener('click', () => say(b.dataset.say)));
+    el.querySelector('[data-back]').addEventListener('click', () => go(1));
+    el.querySelector('[data-next]').addEventListener('click', () => go(3));
+  }
+
+  function drawCheck() {
+    const ids = d.vocab.map(v => wordId(v.en)).filter(x => state.words.has(x));
+    const items = [];
+    items.push({ kind: 'match', wordIds: sample(ids, Math.min(5, ids.length)) });
+    sample(ids, 4).forEach(id => items.push({ kind: 'mcq-en', wordId: id }));
+    sample(ids, 2).forEach(id => items.push({ kind: 'flash-fr', wordId: id }));
+    const lines = sample(d.lines.filter(l => l.en.split(' ').length <= 12), 2);
+    lines.forEach(l => items.push({ kind: 'listen', en: l.en, fr: l.fr, gender: genderOf(l) }));
+    el.innerHTML = '';
+    runExercises(el, items, {
+      eyebrow: t('Vérification'), title: t('Premiers rappels'),
+      onExit: () => go(2),
+      onFinish: r => finishScreen(el, s, { ...r, minutes: Math.max(r.minutes, Math.round((Date.now() - started) / 60000)), added }),
+    });
+  }
+
+  draw();
+  return () => { if (player) player.destroy(); stop(); };
+}
+
+// ---------- Jours 2 et 3 : Remember / Speak ----------
+function scaleCount(base) {
+  const k = (state.settings.duration || 25) / 25;
+  return Math.max(1, Math.round(base * k));
+}
+
+function ensureWeekWords(s) {
+  const vocab = weekVocab(s.week);
+  return addWords(vocab, `w${s.week}-discover`).length;
+}
+
+function reviewWarmup(excludeIds, n) {
+  return dueWords().filter(w => !excludeIds.has(w.id)).sort((a, b) => priority(b) - priority(a)).slice(0, n);
+}
+
+function buildRemember(s) {
+  const d = s.data;
+  const weekIds = weekVocab(s.week).map(v => wordId(v.en)).filter(id => state.words.has(id));
+  const exclude = new Set(weekIds);
+  const items = [];
+  // 1. Échauffement : mots anciens à réviser (ils reviennent volontairement)
+  reviewWarmup(exclude, scaleCount(4)).forEach(w => items.push(itemForWord(w)));
+  // 2. Mots de la semaine : du plus guidé au plus actif
+  const ids = shuffle(weekIds).slice(0, Math.min(weekIds.length, state.settings.newPerSession || 12));
+  items.push({ kind: 'match', wordIds: ids.slice(0, 5) });
+  const rotation = ['flash-en', 'flash-fr', 'mcq-fr', 'definition', 'cloze', 'flash-fr', 'definition', 'cloze'];
+  ids.forEach((id, i) => {
+    const w = state.words.get(id);
+    let kind = w.total ? itemForWord(w).kind : rotation[i % rotation.length];
+    if (kind === 'definition' && !w.def) kind = 'flash-fr';
+    if (kind === 'use') kind = 'cloze';
+    items.push({ kind, wordId: id });
+  });
+  if (ids.length > 5) items.push({ kind: 'match', wordIds: ids.slice(5, 10) });
+  // 3. Lecture : les mots réapparaissent dans un nouveau texte
+  if (d.story) items.push({ kind: 'story', ...d.story });
+  // 4. Compréhension orale
+  const disc = s.weekObj.discover;
+  sample(disc.lines.filter(l => l.en.split(' ').length <= 14), scaleCount(2)).forEach(l => items.push({ kind: 'listen', en: l.en, fr: l.fr, gender: (disc.speakers[l.s] || {}).gender || 'f' }));
+  // 5. Nouveaux contextes, traduction, reformulation
+  sample(d.context || [], scaleCount(3)).forEach(c => items.push({ kind: 'context', ...c }));
+  sample(d.translate || [], scaleCount(4)).forEach(c => items.push({ kind: 'translate', ...c }));
+  sample(d.reformulate || [], scaleCount(3)).forEach(c => items.push({ kind: 'reformulate', ...c }));
+  // 6. Rappel final : les mots les plus fragiles de la semaine, à produire
+  const fragile = weekIds.map(id => state.words.get(id)).sort((a, b) => priority(b) - priority(a)).slice(0, scaleCount(2));
+  fragile.forEach(w => items.push({ kind: w.def ? 'definition' : 'flash-fr', wordId: w.id }));
+  return items;
+}
+
+function buildSpeak(s) {
+  const d = s.data;
+  const items = [];
+  sample(d.build || [], scaleCount(4)).forEach(b => items.push({ kind: 'build', ...b }));
+  sample(d.quick || [], scaleCount(4)).forEach(q => items.push({ kind: 'translate', speak: true, ...q }));
+  // Réutiliser des mots anciens dans un nouveau contexte
+  const older = [...state.words.values()].filter(w => !w.source || w.source !== `w${s.week}-discover`).filter(w => w.total > 0);
+  const weak = older.sort((a, b) => priority(b) - priority(a)).slice(0, scaleCount(2));
+  weak.forEach(w => items.push({ kind: 'use', wordId: w.id }));
+  (d.questions || []).slice(0, scaleCount(3)).forEach(q => items.push({ kind: 'speak', label: t('Réponds à voix haute'), ...q }));
+  if (d.scenario) items.push({ kind: 'scenario', ...d.scenario });
+  (d.opinion || []).slice(0, scaleCount(1)).forEach(q => items.push({ kind: 'speak', label: t('Donne ton opinion'), ...q }));
+  // Quelques mots de la semaine à produire
+  const weekIds = weekVocab(s.week).map(v => wordId(v.en)).filter(id => state.words.has(id));
+  sample(weekIds, scaleCount(2)).forEach(id => items.push({ kind: 'use', wordId: id }));
+  return items;
+}
+
+function practice(el, s) {
+  const kind = KINDS[s.kind];
+  const added = ensureWeekWords(s);
+  const intro = s.kind === 'remember'
+    ? t('Objectif : retrouver les mots sans les relire. Réponds d’abord de mémoire, l’aide ne vient qu’ensuite. Les exercices ratés reviennent plus loin dans la séance.')
+    : t('Objectif : utiliser les mots spontanément. Réponds à voix haute avec le micro si ton navigateur le permet, sinon écris ta réponse, puis compare avec une formulation naturelle.');
+  el.innerHTML = `<div class="session-head"><a class="icon-btn" href="#/program" aria-label="${t('Quitter')}">${icons.close}</a><div class="progress"><i style="width:0%"></i></div></div>
+    <div class="eyebrow">${t('Semaine')} ${s.week} · ${t('Jour')} ${kind.day} · ${kind.label}</div>
+    <h1>${esc(s.weekObj.theme)}</h1>
+    <p class="lead">${intro}</p>
+    ${added ? `<div class="notice" style="margin-top:20px">${t('Les {n} mots de la séance Discover ont été ajoutés à ton dictionnaire pour cette séance.', { n: added })}</div>` : ''}
+    <div class="row wrap" style="margin-top:24px"><span class="tag">≈ ${state.settings.duration} min</span>${s.kind === 'remember' ? `<span class="tag">${t('Rappel actif')}</span><span class="tag">${t('Révisions intégrées')}</span>` : `<span class="tag">${t('Micro ou écrit')}</span><span class="tag">${t('Dialogue interactif')}</span>`}</div>
+    <div class="row" style="margin-top:32px"><button class="btn" data-start>${t('Commencer')} ${icons.arrow}</button></div>`;
+  el.querySelector('[data-start]').addEventListener('click', () => {
+    const items = s.kind === 'remember' ? buildRemember(s) : buildSpeak(s);
+    runExercises(el, items, {
+      eyebrow: `${kind.label} · ${s.weekObj.theme}`,
+      onExit: () => { location.hash = '#/program'; },
+      onFinish: r => finishScreen(el, s, r),
+    });
+  });
+  return () => stop();
+}

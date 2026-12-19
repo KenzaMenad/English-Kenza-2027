@@ -1,0 +1,56 @@
+# English 2027
+
+Application personnelle (PWA) pour passer d'un anglais passif à un anglais actif.
+Aucune dépendance, aucun serveur, aucun abonnement : HTML, CSS et JavaScript modernes (modules ES).
+Les données restent sur l'appareil (IndexedDB) et s'exportent en JSON.
+
+## Technologies
+- **Interface** : HTML/CSS/JS sans framework ni étape de compilation (facile à maintenir : on édite un fichier, c'est en ligne).
+- **Stockage** : IndexedDB (dictionnaire, révisions, progression, réglages) + export/import JSON.
+- **Hors ligne** : service worker (`sw.js`) qui met toute l'application en cache.
+- **Audio** : Web Speech API (`speechSynthesis`, voix en-US de l'appareil), lecture phrase par phrase.
+- **Micro** : Web Speech API (`SpeechRecognition`, en-US) si le navigateur la propose, sinon réponse écrite.
+
+## Mettre en ligne (gratuit, une seule fois)
+Une PWA doit être servie en HTTPS pour être installable. Deux options gratuites :
+1. **Netlify Drop** : créer un compte gratuit sur netlify.com, ouvrir https://app.netlify.com/drop et glisser le dossier `english-2027`. Netlify donne une adresse https://….netlify.app.
+2. **GitHub Pages** : dépôt public contenant ces fichiers → Settings → Pages → branche `main`, dossier `/`.
+
+Pour mettre à jour : remplacer les fichiers, puis changer `VERSION` dans `sw.js` (ex. `english2027-v2`) pour que les appareils récupèrent la nouvelle version.
+
+## Installer sur ses appareils
+- **iPhone / iPad (Safari)** : ouvrir l'adresse → Partager → « Sur l'écran d'accueil ».
+- **Android (Chrome)** : menu ⋮ → « Installer l'application ».
+- **Mac / PC (Chrome ou Edge)** : icône d'installation à droite de la barre d'adresse. **Safari Mac** : Fichier → « Ajouter au Dock ».
+
+Chaque appareil a ses propres données : pour passer de l'un à l'autre, Paramètres → Exporter, puis Importer sur l'autre appareil.
+
+## Tester en local
+`python3 -m http.server 8080` dans ce dossier, puis ouvrir http://localhost:8080 (ouvrir `index.html` directement ne fonctionne pas : les modules ES exigent un serveur).
+
+## Limites connues (honnêtes)
+- **Synchronisation audio** : phrase par phrase, exacte (chaque réplique est une lecture séparée). Pas de synchronisation mot à mot.
+- **Voix** : elles dépendent de l'appareil. Les meilleures : voix « améliorées » iOS/macOS (Ava, Evan, Samantha…), voix « Natural » d'Edge, « Google US English » de Chrome. Si aucune voix en-US n'est installée, une autre voix anglaise est utilisée (voir Paramètres → Audio).
+- **Dictée** : Chrome et Edge envoient l'audio à leur service de reconnaissance (connexion requise) ; Safari fonctionne aussi. Firefox ne la propose pas : réponse écrite.
+- **Notifications** : pas de notifications push sans serveur. Remplacement : export `.ics` des séances vers le calendrier (Paramètres → Rappels).
+- **« How do I say this in English? »** : bibliothèque hors ligne de formulations du quotidien ; pour une phrase hors bibliothèque, liens vers DeepL, Reverso Context et Google Traduction (gratuits, en ligne).
+
+## Ajouter des semaines (5 à 52)
+Paramètres → « Ajouter des semaines au programme » accepte un fichier JSON contenant une semaine (ou un tableau de semaines) au format de `js/content/week1.js` :
+`{ week, level, theme, focus, discover: { id, title, situation, speakers, lines[], vocab[] }, remember: { id, title, story, translate[], reformulate[], context[] }, speak: { id, title, build[], quick[], questions[], opinion[], scenario } }`.
+Dans `vocab[].ex`, le mot cible est entre crochets : `"Let's [catch up] soon."` (sert aux phrases à trous).
+Les ids de séance doivent suivre le modèle `w5-discover`, `w5-remember`, `w5-speak`.
+
+## Structure
+```
+index.html, manifest.webmanifest, sw.js
+css/app.css                 design (palette ivoire, beige, taupe, noir doux)
+js/app.js                   navigation
+js/store.js, js/db.js       données locales
+js/srs.js                   répétition espacée (J+1, 3, 7, 14, 30, adaptatif)
+js/highlight.js             reconnaissance des mots du dictionnaire dans les textes
+js/speech.js                voix et micro
+js/exercises.js             12 types d'exercices
+js/views/*.js               écrans
+js/content/*.js             semaines 1-4, phrasebook, test de niveau
+```
