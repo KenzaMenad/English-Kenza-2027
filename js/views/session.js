@@ -8,6 +8,7 @@ import { DialoguePlayer, say, stop, loadVoices, hasUSVoice, ttsSupported } from 
 import { runExercises, itemForWord, clean } from '../exercises.js';
 import { priority, stage } from '../srs.js';
 import { wordId } from '../store.js';
+import { ART, cover, sceneFor } from '../illustrations.js';
 
 const SPEEDS = [0.75, 0.85, 1.0, 1.15];
 
@@ -52,6 +53,23 @@ function discover(el, s) {
 
   const genderOf = line => (d.speakers[line.s] || {}).gender || 'f';
   const nameOf = line => (d.speakers[line.s] || {}).name || line.s;
+  const scene = sceneFor(w.week, d);
+  // Côté droit : Emma (personnage récurrent) si présente, sinon le deuxième interlocuteur.
+  const keys = Object.keys(d.speakers);
+  const rightKey = keys.includes('E') ? 'E' : (keys[1] || keys[0]);
+  const avatar = k => {
+    const sp = d.speakers[k] || { name: k };
+    const variant = k === rightKey ? 'r' : (keys.indexOf(k) > 1 ? 'c' : 'l');
+    return `<span class="avatar av-${variant}" aria-hidden="true">${esc((sp.name || k).charAt(0))}</span>`;
+  };
+  const coverCard = () => `<figure class="chat-cover">
+      <div class="art">${cover(scene.cover)}</div>
+      <figcaption>
+        <div class="avatars">${keys.map(avatar).join('')}</div>
+        <div><div class="chat-title">${esc(d.title)}</div><div class="tiny muted">${keys.map(k => esc(d.speakers[k].name)).join(' · ')}</div></div>
+      </figcaption>
+    </figure>`;
+  const pic = key => ART[key] ? `<div class="chat-pic reveal"><div class="art">${ART[key]}</div></div>` : '';
 
   const header = () => `<div class="session-head">
       <a class="icon-btn" href="#/program" aria-label="${t('Quitter')}">${icons.close}</a>
@@ -107,17 +125,35 @@ function discover(el, s) {
           <span class="tiny muted voice-note"></span>
         </div>
       </div>
-      <div class="dialogue ${mode === 'listening' ? 'hide-text hide-fr' : (showFr ? '' : 'hide-fr')}">
-        ${d.lines.map((l, i) => `<div class="line" data-i="${i}">
-          <div class="who">${esc(nameOf(l))}</div>
-          <div><div class="en">${highlightHTML(l.en, { tapAll: true })}</div><div class="fr">${esc(l.fr)}</div></div>
-          <button class="icon-btn small play-one" data-one="${i}" aria-label="${t('Écouter cette phrase')}">${icons.sound}</button>
-        </div>`).join('')}
+      <div class="dialogue chatlog ${mode === 'listening' ? 'hide-text hide-fr' : (showFr ? '' : 'hide-fr')}">
+        ${coverCard()}
+        ${d.lines.map((l, i) => {
+          const side = l.s === rightKey ? 'right' : 'left';
+          const first = i === 0 || d.lines[i - 1].s !== l.s || scene.pics[i - 1];
+          const p = scene.pics[i];
+          return `<div class="line ${side}${first ? ' first' : ''} reveal" data-i="${i}">
+            ${side === 'left' ? (first ? avatar(l.s) : '<span class="avatar-gap"></span>') : ''}
+            <div class="msg">
+              ${first ? `<div class="who">${esc(nameOf(l))}</div>` : ''}
+              <div class="bubble-row">
+                <div class="bubble-msg"><div class="en">${highlightHTML(l.en, { tapAll: true })}</div><div class="fr">${esc(l.fr)}</div></div>
+                <button class="icon-btn small play-one" data-one="${i}" aria-label="${t('Écouter cette phrase')}">${icons.sound}</button>
+              </div>
+            </div>
+            ${side === 'right' ? (first ? avatar(l.s) : '<span class="avatar-gap"></span>') : ''}
+          </div>${(Array.isArray(p) ? p : p ? [p] : []).map(pic).join('')}`;
+        }).join('')}
       </div>
       <p class="tiny muted" style="margin-top:20px">${t('Synchronisation phrase par phrase : chaque réplique est lue séparément et mise en évidence pendant sa lecture. Voix générées par ton appareil (anglais américain si disponible).')}</p>
       <div class="row" style="margin-top:24px"><button class="btn ghost" data-back>${t('Retour')}</button><button class="btn" data-next>${t('Découvrir le vocabulaire')} ${icons.arrow}</button></div>`;
 
     const lineEls = [...el.querySelectorAll('.line')];
+    // Les messages et images apparaissent en douceur au fil du défilement.
+    const reveals = el.querySelectorAll('.reveal');
+    if ('IntersectionObserver' in window) {
+      const io = new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -8% 0px' });
+      reveals.forEach(x => io.observe(x));
+    } else reveals.forEach(x => x.classList.add('in'));
     const playBtn = el.querySelector('[data-play]');
     player = new DialoguePlayer(d.lines, {
       genderOf,
