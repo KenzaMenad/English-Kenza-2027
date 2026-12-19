@@ -1,5 +1,5 @@
 // Service worker : met toute l'application en cache pour un usage hors ligne.
-const VERSION = 'english2027-v4';
+const VERSION = 'english2027-v5';
 const ASSETS = [
   "./",
   "./css/app.css",
@@ -12,6 +12,7 @@ const ASSETS = [
   "./icons/icon-512.png",
   "./icons/icon-maskable-512.png",
   "./index.html",
+  "./audio/index.json",
   "./js/app.js",
   "./js/content/index.js",
   "./js/content/phrasebook.js",
@@ -51,17 +52,37 @@ self.addEventListener('install', event => {
 });
 
 self.addEventListener('activate', event => {
-  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== AUDIO).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  // Les enregistrements sont téléchargés en arrière-plan pour fonctionner hors ligne.
+  cacheAllAudio();
 });
+
+const AUDIO = 'english2027-audio';
+async function cacheAllAudio() {
+  try {
+    const manifest = await (await fetch('./audio/index.json', { cache: 'no-cache' })).json();
+    const cache = await caches.open(AUDIO);
+    const files = [...new Set(Object.values(manifest))];
+    for (const f of files) {
+      const url = new URL('./audio/' + f, self.registration.scope).href;
+      if (!(await cache.match(url))) { const r = await fetch(url); if (r.status === 200) await cache.put(url, r); }
+    }
+  } catch (e) { /* hors ligne : on réessaiera plus tard */ }
+}
 
 // Réseau d'abord (toujours la dernière version), cache si hors ligne.
 self.addEventListener('fetch', event => {
   const req = event.request;
   if (req.method !== 'GET' || new URL(req.url).origin !== location.origin) return;
+  // Enregistrements : fichiers immuables (nom = empreinte), cache d'abord.
+  if (/\/audio\/[0-9a-f]+\.mp3$/.test(new URL(req.url).pathname)) {
+    event.respondWith(caches.open(AUDIO).then(c => c.match(req.url).then(hit => hit || fetch(req.url).then(res => { if (res.status === 200) c.put(req.url, res.clone()); return res; }))));
+    return;
+  }
   event.respondWith(
     // no-cache : on redemande toujours au serveur s'il y a une nouvelle version.
     fetch(req.url, { cache: 'no-cache', credentials: 'same-origin' }).then(res => {
-      if (res && res.ok) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
+      if (res && res.status === 200) { const copy = res.clone(); caches.open(VERSION).then(c => c.put(req, copy)); }
       return res;
     }).catch(() => caches.match(req, { ignoreSearch: true }).then(c => c || caches.match('./index.html')))
   );

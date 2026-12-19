@@ -77,10 +77,10 @@ export function cover(key) {
 // Images de chaque dialogue : une couverture et des petites images insérées après certaines répliques.
 // Un pack de semaines peut fournir discover.cover et discover.pics ({ "3": "city" }).
 export const SCENES = {
-  1: { cover: 'party', pics: { 3: 'city', 11: 'camera', 12: 'taco', 13: 'phone' } },
-  2: { cover: 'coffee', pics: { 4: 'laptop', 6: 'clock', 11: 'train', 14: 'lake' } },
-  3: { cover: 'burger', pics: { 3: 'drink', 15: 'check', 18: 'box' } },
-  4: { cover: 'lake', pics: { 2: 'hike', 6: 'market', 9: 'movie', 14: 'phone' } },
+  1: { cover: 'party', pics: { 3: 'city', 17: 'camera', 18: 'lake', 20: 'taco', 23: 'phone' } },
+  2: { cover: 'coffee', pics: { 4: 'laptop', 9: 'phone', 15: 'train', 20: 'lake', 22: 'clock' } },
+  3: { cover: 'burger', pics: { 5: 'drink', 22: 'burger', 24: 'check', 27: 'box' } },
+  4: { cover: 'lake', pics: { 8: ['hike', 'market'], 11: 'camera', 15: 'movie', 24: 'phone' } },
 };
 export function sceneFor(week, discover) {
   const base = SCENES[week] || {};

@@ -68,21 +68,84 @@ function pitchFor(gender) {
   return second;
 }
 
+// ---------- Voix enregistrées (voix neuronales pré-générées, dossier audio/) ----------
+// Chaque phrase du programme existe en MP3 ; la synthèse du navigateur ne sert qu'en secours
+// (mots ajoutés à la main, contenus importés).
+export const normKey = s => String(s || '').replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/…/g, ' ').replace(/\[|\]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
+let manifest = null;
+const manifestReady = fetch('./audio/index.json').then(r => r.ok ? r.json() : {}).catch(() => ({})).then(m => (manifest = m));
+const audioEl = typeof Audio !== 'undefined' ? new Audio() : null;
+if (audioEl) { audioEl.preload = 'auto'; }
+const blobs = new Map();
+function clipFor(text, gender) {
+  if (!manifest) return null;
+  const k = normKey(text);
+  for (const g of [gender, gender[0], 'f', 'm']) if (manifest[g + '|' + k]) return './audio/' + manifest[g + '|' + k];
+  return null;
+}
+export const hasRecording = (text, gender = 'f') => !!clipFor(text, gender);
+function blobURL(url) {
+  if (!blobs.has(url)) blobs.set(url, fetch(url).then(r => { if (!r.ok) throw new Error('audio'); return r.blob(); }).then(b => URL.createObjectURL(b)).catch(e => { blobs.delete(url); throw e; }));
+  return blobs.get(url);
+}
+export async function preload(texts) { await manifestReady; texts.forEach(([t, g]) => { const u = clipFor(t, g || 'f'); if (u) blobURL(u).catch(() => {}); }); }
+let audioToken = 0;
+let endCurrent = null; // termine la lecture en cours (pause, nouvelle phrase…)
+function stopAudio() {
+  audioToken++;
+  if (endCurrent) endCurrent(true);
+  if (audioEl && !audioEl.paused) audioEl.pause();
+}
+async function playClip(url, rate) {
+  const token = ++audioToken;
+  if (endCurrent) endCurrent(true);
+  const src = await blobURL(url);
+  if (token !== audioToken) return true;
+  return new Promise(resolve => {
+    let done = false, timer = null;
+    const end = ok => {
+      if (done) return;
+      done = true; clearTimeout(timer);
+      audioEl.removeEventListener('ended', onEnded); audioEl.removeEventListener('error', onError);
+      if (endCurrent === end) endCurrent = null;
+      resolve(ok);
+    };
+    const onEnded = () => end(true);
+    const onError = () => end(false);
+    endCurrent = end;
+    audioEl.addEventListener('ended', onEnded);
+    audioEl.addEventListener('error', onError);
+    audioEl.src = src;
+    audioEl.defaultPlaybackRate = rate;
+    audioEl.playbackRate = rate;
+    if ('preservesPitch' in audioEl) audioEl.preservesPitch = true;
+    audioEl.play().then(() => {
+      audioEl.playbackRate = rate;
+      // Sécurité si « ended » n'arrive jamais.
+      const d = isFinite(audioEl.duration) ? audioEl.duration : 8;
+      timer = setTimeout(() => end(true), (d / rate) * 1000 + 1500);
+    }).catch(() => end(false));
+  });
+}
+
 let current = null; // garde une référence (bug Chrome : onend non déclenché sinon)
 
 // iOS / Safari : la première lecture doit partir d'un geste de l'utilisateur.
 // On « déverrouille » la synthèse vocale au premier toucher, avec une phrase muette.
 let unlocked = false;
+const SILENT = 'data:audio/mpeg;base64,SUQzBAAAAAAAI1RTU0UAAAAPAAADTGF2ZjYwLjE2LjEwMAAAAAAAAAAAAAAA//OEwAAAAAAAAAAAAEluZm8AAAAPAAAABwAAA2AAVVVVVVVVVVVVVVVVVVVxcXFxcXFxcXFxcXFxcY6Ojo6Ojo6Ojo6Ojo6Oqqqqqqqqqqqqqqqqqqqqx8fHx8fHx8fHx8fHx8fj4+Pj4+Pj4+Pj4+Pj4///////////////////AAAAAExhdmM2MC4zMQAAAAAAAAAAAAAAACQEIAAAAAAAAANgmVBi7QAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA//NExAAAAANIAAAAAExBTUUzLjEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExFMAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExKYAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExKwAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVTEFNRTMu//NExKwAAANIAAAAADEwMFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NExKwAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV//NExKwAAANIAAAAAFVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVVV';
 function unlock() {
-  if (unlocked || !ttsSupported) return;
+  if (unlocked) return;
   unlocked = true;
+  if (audioEl) { try { audioEl.muted = true; audioEl.src = SILENT; audioEl.play().then(() => { audioEl.pause(); audioEl.muted = false; }).catch(() => { audioEl.muted = false; }); } catch (e) { /* */ } }
+  if (!ttsSupported) return;
   try {
     const u = new SpeechSynthesisUtterance(' ');
     u.volume = 0;
     synth.speak(u);
   } catch (e) { /* ignoré */ }
 }
-if (ttsSupported) {
+{
   ['touchend', 'click', 'keydown'].forEach(ev => document.addEventListener(ev, unlock, { capture: true, passive: true }));
 }
 
@@ -106,7 +169,21 @@ function utter(text, gender, rate, resolve) {
   setTimeout(() => end(true), max);
 }
 
-export function speak(text, { gender = 'f', rate } = {}) {
+export async function speak(text, { gender = 'f', rate, device = false } = {}) {
+  if (!text) return false;
+  if (!device && state.settings.voiceSource !== 'device' && audioEl) {
+    await manifestReady;
+    const url = clipFor(text, gender);
+    if (url) {
+      if (ttsSupported && (synth.speaking || synth.pending)) synth.cancel();
+      const ok = await playClip(url, rate || state.settings.rate || 0.85).catch(() => false);
+      if (ok) return true;
+    }
+  }
+  return speakTTS(text, { gender, rate });
+}
+
+function speakTTS(text, { gender = 'f', rate } = {}) {
   return new Promise(resolve => {
     if (!ttsSupported || !text) return resolve(false);
     unlock();
@@ -120,7 +197,7 @@ export function speak(text, { gender = 'f', rate } = {}) {
   });
 }
 
-export function stop() { if (ttsSupported && (synth.speaking || synth.pending)) synth.cancel(); }
+export function stop() { stopAudio(); if (ttsSupported && (synth.speaking || synth.pending)) synth.cancel(); }
 
 export function say(text, gender = 'f') { stop(); return speak(text, { gender }); }
 
@@ -136,6 +213,7 @@ export class DialoguePlayer {
     this.index = 0;
     this.playing = false;
     this.token = 0;
+    preload(lines.map(l => [l.en, genderOf(l)]));
   }
   async _run(single = false) {
     const token = ++this.token;

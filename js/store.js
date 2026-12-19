@@ -9,6 +9,7 @@ export const DEFAULT_SETTINGS = {
   newPerSession: 12,
   difficulty: 'normal',       // easy | normal | hard
   rate: 0.85,
+  voiceSource: 'recorded',
   voiceA: '',                 // voix féminine (nom)
   voiceB: '',                 // voix masculine (nom)
   showTranslations: true,

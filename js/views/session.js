@@ -4,7 +4,7 @@ import { icons } from '../icons.js';
 import { esc, shuffle, sample, h } from '../util.js';
 import { t } from '../i18n.js';
 import { highlightHTML } from '../highlight.js';
-import { DialoguePlayer, say, stop, loadVoices, hasUSVoice, ttsSupported } from '../speech.js';
+import { DialoguePlayer, say, stop, loadVoices, hasUSVoice, ttsSupported, hasRecording, preload } from '../speech.js';
 import { runExercises, itemForWord, clean } from '../exercises.js';
 import { priority, stage } from '../srs.js';
 import { wordId } from '../store.js';
@@ -144,7 +144,7 @@ function discover(el, s) {
           </div>${(Array.isArray(p) ? p : p ? [p] : []).map(pic).join('')}`;
         }).join('')}
       </div>
-      <p class="tiny muted" style="margin-top:20px">${t('Synchronisation phrase par phrase : chaque réplique est lue séparément et mise en évidence pendant sa lecture. Voix générées par ton appareil (anglais américain si disponible).')}</p>
+      <p class="tiny muted" style="margin-top:20px">${t('Synchronisation phrase par phrase : chaque réplique est lue séparément et mise en évidence pendant sa lecture.')}</p>
       <div class="row" style="margin-top:24px"><button class="btn ghost" data-back>${t('Retour')}</button><button class="btn" data-next>${t('Découvrir le vocabulaire')} ${icons.arrow}</button></div>`;
 
     const lineEls = [...el.querySelectorAll('.line')];
@@ -190,9 +190,10 @@ function discover(el, s) {
     el.querySelector('[data-nohints]').addEventListener('click', () => { saveSettings({ noHints: !state.settings.noHints }); player.destroy(); drawDialogue(); });
     el.querySelector('[data-back]').addEventListener('click', () => go(0));
     el.querySelector('[data-next]').addEventListener('click', () => go(2));
-    loadVoices().then(() => {
+    preload([]).then(() => loadVoices()).then(() => {
       const note = el.querySelector('.voice-note');
       if (!note) return;
+      if (state.settings.voiceSource !== 'device' && d.lines.every(l => hasRecording(l.en, genderOf(l)))) return;
       if (!ttsSupported) note.textContent = t('La synthèse vocale n’est pas disponible sur ce navigateur.');
       else if (!hasUSVoice()) note.innerHTML = t('Aucune voix américaine détectée : une autre voix anglaise est utilisée. Voir Paramètres → Voix pour en installer une.');
     });
