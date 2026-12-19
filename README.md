@@ -67,3 +67,18 @@ Paramètres → Audio → Voix permet de choisir la voix de l'appareil à la pla
 Pour enregistrer de nouvelles semaines : `node tools/collect-phrases.mjs . > phrases.json`, puis
 `python tools/make-audio.py audio phrases.json` (paquets `kokoro-onnx soundfile numpy`, ffmpeg, et les fichiers
 `kokoro-v1.0.int8.onnx` et `voices-v1.0.bin` des releases GitHub de thewh1teagle/kokoro-onnx).
+
+## Apprendre plus vite (v3)
+
+- **Shadowing avec enregistrement** (`js/recorder.js`) : on s'enregistre et on compare sa voix au modèle (rien ne quitte l'appareil).
+- **Réflexes chronométrés** (exercice `timed`) : une phrase en français, quelques secondes pour la dire en anglais.
+- **Révision express** (`#/express`) : 5 minutes par jour, série de jours d'affilée.
+- **Mes phrases** (exercices `mine` et `mine-recall`) : une phrase personnelle par mot, qui revient en révision.
+- **Mode écoute** (`#/listen`) : un MP3 par semaine (`audio/podcast-wN-*.mp3`, minutage dans `audio/podcasts.json`),
+  généré par `tools/make-podcast.py` (voix française `ff_siwis` pour les traductions).
+- **Semaines 5 à 8** : `js/content/week5.js` … `week8.js`.
+
+Nouvelle semaine : ajouter `js/content/weekN.js` et l'importer dans `js/content/index.js`, ajouter ses images dans
+`js/illustrations.js` (SCENES), puis `node tools/collect-phrases.mjs . > phrases.json`,
+`python tools/make-audio.py audio phrases.json`, `node tools/podcast-weeks.mjs . N > weeks.json`,
+`python tools/make-podcast.py . weeks.json <dossier du modèle>`.

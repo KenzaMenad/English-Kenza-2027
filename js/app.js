@@ -30,8 +30,10 @@ const ROUTES = {
   settings: () => import('./views/settings.js'),
   placement: () => import('./views/placement.js'),
   welcome: () => import('./views/placement.js'),
+  express: () => import('./views/express.js'),
+  listen: () => import('./views/listen.js'),
 };
-const NAV_OF = { '': 'home', program: 'program', session: 'program', vocab: 'vocab', review: 'review', oral: 'speak', progress: 'progress', settings: 'settings' };
+const NAV_OF = { '': 'home', program: 'program', session: 'program', vocab: 'vocab', review: 'review', oral: 'speak', express: 'review', listen: 'speak', progress: 'progress', settings: 'settings' };
 
 function shell() {
   document.getElementById('app').innerHTML = `

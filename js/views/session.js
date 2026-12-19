@@ -1,5 +1,5 @@
 import { state, addWords, completeSession, saveSettings, dueWords } from '../store.js';
-import { sessionById, weekVocab, KINDS, nextSession } from '../content/index.js';
+import { sessionById, weekVocab, KINDS, nextSession, timedItems, shadowItems } from '../content/index.js';
 import { icons } from '../icons.js';
 import { esc, shuffle, sample, h } from '../util.js';
 import { t } from '../i18n.js';
@@ -237,6 +237,9 @@ function discover(el, s) {
     sample(ids, 2).forEach(id => items.push({ kind: 'flash-fr', wordId: id }));
     const lines = sample(d.lines.filter(l => l.en.split(' ').length <= 12), 2);
     lines.forEach(l => items.push({ kind: 'listen', en: l.en, fr: l.fr, gender: genderOf(l) }));
+    shadowItems([w], 1).forEach(x => items.push(x));
+    // Deux mots à s'approprier : une phrase sur sa propre vie
+    sample(ids.filter(id => !(state.words.get(id).mine || []).length), 2).forEach(id => items.push({ kind: 'mine', wordId: id }));
     el.innerHTML = '';
     runExercises(el, items, {
       eyebrow: t('Vérification'), title: t('Premiers rappels'),
@@ -295,6 +298,8 @@ function buildRemember(s) {
   // 6. Rappel final : les mots les plus fragiles de la semaine, à produire
   const fragile = weekIds.map(id => state.words.get(id)).sort((a, b) => priority(b) - priority(a)).slice(0, scaleCount(2));
   fragile.forEach(w => items.push({ kind: w.def ? 'definition' : 'flash-fr', wordId: w.id }));
+  // 7. Mes phrases : relier les mots à sa propre vie
+  sample(weekIds.filter(id => !(state.words.get(id).mine || []).length), scaleCount(3)).forEach(id => items.push({ kind: 'mine', wordId: id }));
   return items;
 }
 
@@ -302,7 +307,10 @@ function buildSpeak(s) {
   const d = s.data;
   const items = [];
   sample(d.build || [], scaleCount(4)).forEach(b => items.push({ kind: 'build', ...b }));
-  sample(d.quick || [], scaleCount(4)).forEach(q => items.push({ kind: 'translate', speak: true, ...q }));
+  sample(d.quick || [], scaleCount(3)).forEach(q => items.push({ kind: 'translate', speak: true, ...q }));
+  // Réflexes : quelques secondes pour dire la phrase
+  timedItems([s.weekObj], scaleCount(4)).forEach(x => items.push(x));
+  shadowItems([s.weekObj], scaleCount(2)).forEach(x => items.push(x));
   // Réutiliser des mots anciens dans un nouveau contexte
   const older = [...state.words.values()].filter(w => !w.source || w.source !== `w${s.week}-discover`).filter(w => w.total > 0);
   const weak = older.sort((a, b) => priority(b) - priority(a)).slice(0, scaleCount(2));

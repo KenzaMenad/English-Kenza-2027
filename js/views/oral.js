@@ -1,5 +1,5 @@
 import { state, addWord, wordId } from '../store.js';
-import { allWeeks, allSessions } from '../content/index.js';
+import { allWeeks, allSessions, timedItems, shadowItems } from '../content/index.js';
 import { PHRASEBOOK } from '../content/phrasebook.js';
 import { icons } from '../icons.js';
 import { esc, normFr, sample, shuffle } from '../util.js';
@@ -76,7 +76,9 @@ export function render(el, params) {
       <div class="grid two">
         <button class="card stack" data-practice="questions" style="text-align:left;cursor:pointer">${icons.chat}<div class="h2" style="font-size:22px">${t('Questions du jour')}</div><div class="small muted">${t('Réponds à voix haute à des questions sur ta vie.')}</div></button>
         <button class="card stack" data-practice="quick" style="text-align:left;cursor:pointer">${icons.translate}<div class="h2" style="font-size:22px">${t('Traduction spontanée')}</div><div class="small muted">${t('Dis la phrase en anglais sans réfléchir trop longtemps.')}</div></button>
-        <button class="card stack" data-practice="shadow" style="text-align:left;cursor:pointer">${icons.sound}<div class="h2" style="font-size:22px">${t('Shadowing')}</div><div class="small muted">${t('Écoute une phrase américaine et répète-la en imitant l’intonation.')}</div></button>
+        <a class="card stack" href="#/listen" style="text-decoration:none">${icons.headphones}<div class="h2" style="font-size:22px">${t('Mode écoute')}</div><div class="small muted">${t('La semaine en audio, écran verrouillé, pour les trajets.')}</div></a>
+        <button class="card stack" data-practice="timed" style="text-align:left;cursor:pointer">${icons.clock}<div class="h2" style="font-size:22px">${t('Réflexes chronométrés')}</div><div class="small muted">${t('Une phrase en français, quelques secondes pour la dire en anglais.')}</div></button>
+        <button class="card stack" data-practice="shadow" style="text-align:left;cursor:pointer">${icons.sound}<div class="h2" style="font-size:22px">${t('Shadowing')}</div><div class="small muted">${t('Écoute, répète, enregistre-toi et compare ta voix avec le modèle.')}</div></button>
         <button class="card stack" data-practice="use" style="text-align:left;cursor:pointer" ${state.words.size ? '' : 'disabled'}>${icons.sparkle}<div class="h2" style="font-size:22px">${t('Mes mots en action')}</div><div class="small muted">${t('Fais des phrases avec tes mots les plus fragiles.')}</div></button>
       </div>
     </div>
@@ -140,7 +142,8 @@ export function render(el, params) {
     const k = b.dataset.practice;
     if (k === 'questions') run(sample(pool.flatMap(w => [...(w.speak.questions || []), ...(w.speak.opinion || [])]), 5).map(q => ({ kind: 'speak', ...q })), t('Questions du jour'));
     if (k === 'quick') run(sample(pool.flatMap(w => w.speak.quick || []), 6).map(q => ({ kind: 'translate', speak: true, ...q })), t('Traduction spontanée'));
-    if (k === 'shadow') run(sample(pool.flatMap(w => w.discover.lines.map(l => ({ ...l, gender: (w.discover.speakers[l.s] || {}).gender || 'f' }))).filter(l => l.en.split(' ').length <= 16), 6).map(l => ({ kind: 'shadow', en: l.en, fr: l.fr, gender: l.gender })), t('Shadowing'));
+    if (k === 'shadow') run(shadowItems(pool, 6), t('Shadowing'));
+    if (k === 'timed') run(timedItems(pool, 8), t('Réflexes chronométrés'));
     if (k === 'use') run([...state.words.values()].sort((a, b) => priority(b) - priority(a)).slice(0, 6).map(w => ({ kind: 'use', wordId: w.id })), t('Mes mots en action'));
   }));
   el.querySelectorAll('[data-scenario]').forEach(b => b.addEventListener('click', () => {

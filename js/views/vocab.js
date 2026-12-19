@@ -97,6 +97,10 @@ function detail(el, id) {
         ${w.def ? `<div><div class="eyebrow">${t('Définition')}</div><div style="margin-top:6px">${esc(w.def)}</div></div>` : ''}
         ${w.ex ? `<div><div class="eyebrow">${t('Exemple')}</div><div class="row" style="margin-top:6px;align-items:flex-start"><div class="italic" style="flex:1">${highlightHTML(clean(w.ex))}</div><button class="icon-btn small" data-say-ex>${icons.sound}</button></div></div>` : ''}
         ${w.exFr ? `<div class="small muted">${esc(w.exFr)}</div>` : ''}
+        <div><div class="eyebrow">${t('Mes phrases')}</div>
+          ${(w.mine || []).map((m, i) => `<div class="row" style="margin-top:6px;align-items:flex-start"><div style="flex:1">${highlightHTML(m.text)}</div><button class="icon-btn small" data-say-mine="${i}">${icons.sound}</button><button class="icon-btn small" data-del-mine="${i}" aria-label="${t('Supprimer')}">${icons.trash}</button></div>`).join('') || `<div class="small muted" style="margin-top:6px">${t('Écris une phrase sur ta vie avec ce mot : elle reviendra dans tes révisions.')}</div>`}
+          <form class="row" data-mine-form style="margin-top:10px"><input type="text" name="m" placeholder="${t('Ma phrase avec « {w} »…', { w: esc(w.en) })}" autocomplete="off" style="flex:1"><button class="btn small" type="submit">${t('Ajouter')}</button></form>
+        </div>
       </div>
       <div class="card stack">
         <div class="row between"><span class="eyebrow">${t('Statut')}</span><span><span class="status-dot st-${st}"></span>${statusLabel(st)}</span></div>
@@ -114,6 +118,16 @@ function detail(el, id) {
     </div>`;
   el.querySelector('[data-say]').addEventListener('click', () => say(w.en.replace(/[…]/g, '')));
   el.querySelector('[data-say-ex]')?.addEventListener('click', () => say(clean(w.ex)));
+  el.querySelectorAll('[data-say-mine]').forEach(b => b.addEventListener('click', () => say(w.mine[+b.dataset.sayMine].text)));
+  el.querySelectorAll('[data-del-mine]').forEach(b => b.addEventListener('click', () => { updateWord(w.id, { mine: w.mine.filter((_, i) => i !== +b.dataset.delMine) }); detail(el, id); }));
+  el.querySelector('[data-mine-form]').addEventListener('submit', e => {
+    e.preventDefault();
+    const v = e.target.m.value.trim();
+    if (!v) return;
+    updateWord(w.id, { mine: [...(w.mine || []), { text: v, d: Date.now() }].slice(-3) });
+    toast(t('Phrase ajoutée : elle reviendra en révision.'));
+    detail(el, id);
+  });
   el.querySelector('[data-queue]').addEventListener('click', () => { addToManualQueue(w.id); toast(t('Ajouté aux révisions du jour')); });
   el.querySelector('[data-edit]').addEventListener('click', () => openWordForm(w, w.id).then(() => detail(el, id)));
   el.querySelector('[data-del]').addEventListener('click', async () => {

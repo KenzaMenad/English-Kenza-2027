@@ -132,10 +132,100 @@ export const ART = {
     <path d="M42 54l38-30 38 30v46H42z" fill="${C.cream}"/><path d="M34 56l46-38 46 38" fill="none" stroke="${C.red}" stroke-width="6"/>
     <rect x="70" y="72" width="20" height="28" fill="${C.teal}"/><rect x="50" y="62" width="14" height="14" fill="${C.sky2}" stroke-width="1.5"/><rect x="96" y="62" width="14" height="14" fill="${C.sky2}" stroke-width="1.5"/>
     <rect x="2" y="98" width="156" height="10" fill="${C.green}" stroke="none"/>`),
+
+  jacket: S(`<rect x="2" y="2" width="156" height="106" rx="14" fill="${C.cream}"/>
+    <path d="M30 22h100" stroke-width="3"/><path d="M80 22v8"/>
+    <path d="M58 36l22-6 22 6 18 14-8 12-8-4v38H56V58l-8 4-8-12z" fill="${C.green2}"/>
+    <path d="M80 30l-8 16 8 50M80 30l8 16-8 50" fill="${C.green}"/><circle cx="84" cy="62" r="2" fill="${C.yellow}"/><circle cx="84" cy="76" r="2" fill="${C.yellow}"/>
+    ${sign(104, 66, 40, 18, C.red, '-30%', C.white, 10)}<path d="M104 75l-6-4"/>`),
+  shoes: S(`<rect x="2" y="2" width="156" height="106" rx="14" fill="${C.sky}"/>
+    <path d="M22 78c0-12 4-26 10-26 4 10 14 14 30 18 8 2 10 8 10 12H22z" fill="${C.navy}"/><rect x="20" y="80" width="54" height="8" rx="3" fill="${C.white}"/>
+    <path d="M86 78c0-12 4-26 10-26 4 10 14 14 30 18 8 2 10 8 10 12H86z" fill="${C.navy}"/><rect x="84" y="80" width="54" height="8" rx="3" fill="${C.white}"/>
+    <path d="M40 62l6-4M46 66l6-4M104 62l6-4M110 66l6-4" stroke="${C.white}" stroke-width="1.5"/>`),
+  card: S(`<rect x="2" y="2" width="156" height="106" rx="14" fill="${C.cream}"/>
+    <rect x="22" y="40" width="62" height="56" rx="6" fill="${C.grey}"/><rect x="28" y="46" width="50" height="16" rx="2" fill="${C.green2}"/>
+    <text x="53" y="58" text-anchor="middle" font-family="Arial Black, Arial" font-size="9" fill="${C.white}" stroke="none">$112</text>
+    ${[0, 1, 2].map(r => [0, 1, 2].map(c => `<rect x="${32 + c * 15}" y="${68 + r * 8}" width="10" height="5" rx="1" fill="${C.white}" stroke-width="1"/>`).join('')).join('')}
+    <g transform="rotate(-12 110 50)"><rect x="78" y="26" width="66" height="42" rx="6" fill="${C.teal}"/><rect x="78" y="36" width="66" height="8" fill="${C.navy}" stroke="none"/><rect x="86" y="50" width="12" height="9" rx="2" fill="${C.yellow}" stroke-width="1.5"/><path d="M106 56h28" stroke="${C.white}" stroke-width="2"/></g>`),
+  bag: S(`<rect x="2" y="2" width="156" height="106" rx="14" fill="${C.sky}"/>
+    <path d="M30 40h50l6 60H24z" fill="${C.pink}"/><path d="M44 40v-8a11 11 0 0122 0v8" fill="none" stroke-width="3"/>
+    <path d="M76 48h56l6 52H70z" fill="${C.yellow}"/><path d="M92 48v-8a12 12 0 0124 0v8" fill="none" stroke-width="3"/>
+    ${sign(84, 66, 46, 16, C.red, 'SALE', C.white, 10)}`),
+  book: S(`<rect x="2" y="2" width="156" height="106" rx="14" fill="${C.night}"/>
+    <circle cx="128" cy="24" r="9" fill="${C.cream}" stroke="none"/><circle cx="133" cy="21" r="8" fill="${C.night}" stroke="none"/>
+    <path d="M80 40c-14-8-34-8-48-4v52c14-4 34-4 48 4z" fill="${C.white}"/><path d="M80 40c14-8 34-8 48-4v52c-14-4-34-4-48 4z" fill="${C.cream}"/>
+    <path d="M40 50c10-2 22-2 32 2M40 60c10-2 22-2 32 2M40 70c10-2 22-2 32 2M88 52c10-4 22-4 32-2M88 62c10-4 22-4 32-2" stroke="${C.grey}" stroke-width="2.5"/>
+    <path d="M30 92c16-6 34-6 50 2 16-8 34-8 50-2" fill="none" stroke="${C.red}" stroke-width="3"/>`),
+  sneakers: S(`<rect x="2" y="2" width="156" height="106" rx="14" fill="${C.cream}"/>
+    <path d="M28 76c0-14 6-30 16-30l10 12c10 6 30 8 50 10 14 2 22 6 22 14H28z" fill="${C.red}"/><path d="M44 46l10 12" />
+    <rect x="26" y="80" width="104" height="10" rx="4" fill="${C.white}"/><path d="M60 64l8-6M68 68l8-6M76 70l8-6" stroke="${C.white}" stroke-width="2"/>
+    <path d="M98 70c6-2 14-2 20 2" stroke="${C.yellow}" stroke-width="3" fill="none"/>
+    <path d="M128 28l4 8 8 1-6 6 2 8-8-4-8 4 2-8-6-6 8-1z" fill="${C.yellow}"/>`),
+  cloud: S(`<rect x="2" y="2" width="156" height="106" rx="14" fill="${C.grey}"/>
+    <path d="M40 66c-12 0-14-18 0-20 2-14 22-18 30-6 8-10 30-6 30 10 14 0 16 16 2 16z" fill="${C.white}"/>
+    ${[48, 62, 76, 90].map((x, i) => `<path d="M${x} ${76 + i % 2 * 4}l-4 10" stroke="${C.water}" stroke-width="3"/>`).join('')}
+    ${[[120, 30], [130, 52], [116, 74], [138, 84]].map(([x, y]) => `<path d="M${x - 5} ${y}h10M${x} ${y - 5}v10M${x - 4} ${y - 4}l8 8M${x + 4} ${y - 4}l-8 8" stroke="${C.white}" stroke-width="1.8"/>`).join('')}`),
+  heart: S(`<rect x="2" y="2" width="156" height="106" rx="14" fill="${C.pink}"/>
+    <path d="M80 94C40 68 34 46 50 35c12-8 25-3 30 8 5-11 18-16 30-8 16 11 10 33-30 59z" fill="${C.red}"/>
+    <path d="M56 42a8 8 0 018-6" stroke="${C.white}" stroke-width="3" fill="none"/>
+    ${[[26, 26], [132, 30], [124, 84], [30, 80]].map(([x, y]) => `<path d="M${x} ${y - 6}v12M${x - 6} ${y}h12" stroke="${C.white}" stroke-width="2.5"/>`).join('')}`),
+  popcorn: S(`<rect x="2" y="2" width="156" height="106" rx="14" fill="${C.night}"/>
+    ${[[60, 40], [72, 32], [86, 32], [98, 40], [66, 26], [92, 24], [80, 22]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="9" fill="${C.cream}"/>`).join('')}
+    <path d="M54 44h52l-8 56H62z" fill="${C.white}"/>${[0, 1, 2].map(i => `<path d="M${62 + i * 13} 44l3 56" stroke="${C.red}" stroke-width="7"/>`).join('')}<path d="M54 44h52l-8 56H62z" fill="none"/>
+    <rect x="112" y="60" width="26" height="40" rx="3" fill="${C.red}"/><path d="M125 60l6-22" stroke="${C.white}" stroke-width="3"/>`),
+  pizza: S(`<rect x="2" y="2" width="156" height="106" rx="14" fill="${C.cream}"/>
+    <circle cx="80" cy="58" r="42" fill="${C.orange}"/><circle cx="80" cy="58" r="35" fill="${C.yellow}"/>
+    ${[[66, 44], [92, 46], [70, 70], [96, 70], [82, 58]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="6" fill="${C.red}"/>`).join('')}
+    ${[[58, 58], [86, 36], [104, 58], [80, 80]].map(([x, y]) => `<path d="M${x} ${y}l4-3" stroke="${C.green2}" stroke-width="3"/>`).join('')}
+    <path d="M80 58L122 50" stroke="${O}" stroke-width="2"/><path d="M80 58l38 22" stroke="${O}" stroke-width="2"/>`),
+  slides: S(`<rect x="2" y="2" width="156" height="106" rx="14" fill="${C.sky}"/>
+    <rect x="28" y="16" width="104" height="62" rx="4" fill="${C.white}"/><path d="M80 78v12M64 100l16-10 16 10"/>
+    <rect x="38" y="48" width="12" height="22" fill="${C.teal}" stroke-width="1.5"/><rect x="56" y="38" width="12" height="32" fill="${C.orange}" stroke-width="1.5"/><rect x="74" y="28" width="12" height="42" fill="${C.red}" stroke-width="1.5"/>
+    <path d="M96 32h26M96 42h20M96 52h24" stroke="${C.grey}" stroke-width="3"/><path d="M96 64l8 6 14-14" stroke="${C.green2}" stroke-width="3" fill="none"/>`),
 };
 
 // Couvertures : grandes scènes qui posent le décor du dialogue.
 export const COVERS = {
+  store: L(`<rect width="320" height="180" fill="${C.sky}" stroke="none"/>
+    <rect x="30" y="40" width="260" height="130" fill="${C.pink}"/>
+    <path d="M22 70h276l-10-24H32z" fill="${C.navy}"/>${Array.from({ length: 12 }, (_, i) => `<path d="M${22 + i * 23} 70a11.5 9 0 0023 0" fill="${i % 2 ? C.white : C.navy}"/>`).join('')}
+    ${sign(96, 10, 128, 32, C.white, 'FASHION', C.navy, 17)}
+    <rect x="46" y="90" width="120" height="66" rx="4" fill="${C.sky2}"/>
+    <path d="M56 100h100" stroke-width="2"/>${[66, 92, 118, 144].map((x, i) => `<path d="M${x} 100v6M${x - 10} 112l10-6 10 6v30h-20z" fill="${[C.green2, C.yellow, C.red, C.teal][i]}"/>`).join('')}
+    ${sign(60, 140, 60, 14, C.red, 'SALE -30%', C.white, 8)}
+    <rect x="186" y="90" width="44" height="80" fill="${C.cream}"/><rect x="192" y="98" width="32" height="40" fill="${C.sky2}" stroke-width="1.5"/><circle cx="222" cy="140" r="2.5" fill="${O}"/>
+    ${person(260, 118, C.yellow, C.brown2)}<path d="M276 150l8 0 2 16h-12z" fill="${C.red}"/>
+    <rect x="0" y="168" width="320" height="12" fill="${C.grey}" stroke="none"/><path d="M0 170h320"/>`),
+  brunch: L(`<rect width="320" height="180" fill="${C.cream}" stroke="none"/>
+    <rect x="20" y="16" width="120" height="86" rx="4" fill="${C.sky}"/><circle cx="80" cy="80" r="22" fill="${C.yellow}" stroke="none"/><rect x="20" y="78" width="120" height="24" fill="${C.orange}" stroke="none"/><rect x="20" y="16" width="120" height="86" rx="4" fill="none"/><path d="M80 16v86M20 59h120"/>
+    <circle cx="238" cy="50" r="28" fill="${C.white}"/><path d="M238 32v18l12 8" stroke-width="3"/>${[0, 3, 6, 9].map(i => { const a = i * Math.PI / 6; return `<circle cx="${238 + Math.sin(a) * 22}" cy="${50 - Math.cos(a) * 22}" r="1.6" fill="${O}" stroke="none"/>`; }).join('')}
+    <rect x="0" y="120" width="320" height="60" fill="${C.brown}"/><path d="M0 120h320"/>
+    <ellipse cx="160" cy="132" rx="46" ry="10" fill="${C.white}"/><circle cx="150" cy="128" r="9" fill="${C.white}"/><circle cx="150" cy="128" r="5" fill="${C.yellow}"/>
+    <path d="M168 126h22l-4 6h-14z" fill="${C.orange}"/>
+    ${person(70, 110, C.teal, C.brown2)}${person(250, 110, C.red, C.navy, '#C98F6B', true)}
+    <path d="M100 118h12l-2 12h-8z" fill="${C.red}"/><path d="M112 121h4v5h-4" fill="none"/>
+    <path d="M214 118h12l-2 12h-8z" fill="${C.white}"/><path d="M220 112c-3-4 3-5 0-9" stroke="${C.grey}" fill="none"/>`),
+  phonecall: L(`<rect width="160" height="180" fill="${C.night}" stroke="none"/><rect x="160" width="160" height="180" fill="${C.sky}" stroke="none"/>
+    <circle cx="130" cy="30" r="10" fill="${C.cream}" stroke="none"/><circle cx="135" cy="27" r="9" fill="${C.night}" stroke="none"/>
+    <circle cx="282" cy="30" r="12" fill="${C.yellow}"/>
+    <path d="M160 0v180" stroke-width="2"/>
+    ${person(70, 92, C.teal, C.brown2)}<rect x="80" y="90" width="9" height="16" rx="2" fill="${C.navy}"/>
+    ${person(240, 92, C.purple, C.orange, '#C98F6B', true)}<rect x="221" y="90" width="9" height="16" rx="2" fill="${C.navy}"/>
+    <rect x="0" y="140" width="160" height="40" fill="${C.purple}"/><rect x="160" y="140" width="160" height="40" fill="${C.green}"/><path d="M0 140h320"/>
+    <rect x="18" y="118" width="40" height="22" rx="4" fill="${C.white}"/><path d="M24 126h24M24 132h16" stroke="${C.grey}" stroke-width="2.5"/>
+    <path d="M110 46c8-6 16-6 22 0" fill="none" stroke="${C.pink}" stroke-width="3"/><path d="M118 60c8-6 14-6 18 0" fill="none" stroke="${C.pink}" stroke-width="3"/>
+    <path d="M180 50c8-8 16-8 24 0-2 10-22 10-24 0z" fill="${C.white}"/><text x="192" y="54" text-anchor="middle" font-family="Arial" font-size="12" fill="${C.red}" stroke="none">♥</text>`),
+  pizza: L(`<rect width="320" height="180" fill="${C.night}" stroke="none"/>
+    ${[[20, 20], [60, 12], [300, 26], [270, 12]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.6" fill="${C.yellow}" stroke="none"/>`).join('')}
+    <rect x="40" y="46" width="240" height="124" fill="${C.cream}"/>
+    <path d="M32 76h256l-10-24H42z" fill="${C.red}"/>${Array.from({ length: 11 }, (_, i) => `<path d="M${32 + i * 23.3} 76a11.6 9 0 0023.3 0" fill="${i % 2 ? C.white : C.red}"/>`).join('')}
+    ${sign(100, 12, 120, 32, C.green2, 'PIZZA', C.white, 19)}
+    <rect x="58" y="94" width="150" height="56" rx="4" fill="${C.yellow}"/>
+    ${person(96, 100, C.teal, C.brown2)}${person(170, 100, C.red, C.navy, '#C98F6B', true)}
+    <rect x="58" y="134" width="150" height="16" fill="${C.brown}"/><path d="M110 134a22 6 0 0146 0z" fill="${C.orange}"/>
+    <rect x="224" y="94" width="42" height="76" fill="${C.brown2}"/>${sign(230, 104, 30, 12, C.white, 'OPEN', C.red2, 7)}
+    <rect x="0" y="168" width="320" height="12" fill="${C.grey}" stroke="none"/><path d="M0 170h320"/>`),
+
   party: L(`<rect width="320" height="180" fill="${C.night}" stroke="none"/>
     <rect x="200" y="22" width="90" height="70" rx="4" fill="#25284A"/><path d="M245 22v70M200 57h90" stroke-width="2"/>
     <circle cx="226" cy="40" r="7" fill="${C.cream}" stroke="none"/>${[[214, 76], [262, 36], [276, 70], [252, 80]].map(([x, y]) => `<circle cx="${x}" cy="${y}" r="1.6" fill="${C.yellow}" stroke="none"/>`).join('')}
@@ -191,6 +281,10 @@ export const SCENES = {
   2: { cover: 'coffee', pics: { 4: 'laptop', 9: 'phone', 15: 'train', 20: 'lake', 22: 'clock' } },
   3: { cover: 'burger', pics: { 5: 'drink', 22: 'burger', 24: 'check', 27: 'box' } },
   4: { cover: 'lake', pics: { 8: ['hike', 'market'], 11: 'camera', 15: 'movie', 24: 'phone' } },
+  5: { cover: 'store', pics: { 4: 'jacket', 9: 'bag', 15: 'shoes', 21: 'card', 24: 'check', 26: 'coffee' } },
+  6: { cover: 'brunch', pics: { 4: 'clock', 7: 'sneakers', 15: 'phone', 17: 'book', 20: 'box' } },
+  7: { cover: 'phonecall', pics: { 3: 'laptop', 11: 'cloud', 16: 'popcorn', 17: 'slides', 21: 'heart', 23: 'party' } },
+  8: { cover: 'pizza', pics: { 0: 'popcorn', 8: 'city', 10: 'home', 23: 'pizza' } },
 };
 export function sceneFor(week, discover) {
   const base = SCENES[week] || {};

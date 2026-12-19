@@ -36,6 +36,7 @@ export function render(el) {
     ${state.words.size ? `<div class="row wrap section" style="margin-top:16px">
       <button class="btn ghost" data-weak ${weak.length ? '' : 'disabled'}>${t('Réviser mes mots les plus fragiles')}</button>
       <button class="btn ghost" data-free>${t('Révision libre')}</button>
+      <a class="btn ghost" href="#/express">${icons.bolt} ${t('Révision express · 5 min')}</a>
     </div>` : ''}
     ${due.length ? `<div class="section"><div class="section-head"><div class="h2">${t('À réviser')}</div></div><div class="list">${due.slice(0, 40).map(w => row(w)).join('')}</div></div>` : ''}
     ${upcoming.length ? `<div class="section"><div class="section-head"><div class="h2">${t('Prochainement')}</div></div><div class="list">${upcoming.map(w => row(w, true)).join('')}</div></div>` : ''}

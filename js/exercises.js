@@ -7,6 +7,8 @@ import { say, speak, stop, listen, sttSupported } from './speech.js';
 import { highlightHTML, foundWords } from './highlight.js';
 import { answerField } from './ui.js';
 import { t } from './i18n.js';
+import { recSupported, startRecording, playRecording, stopRecordingPlayback } from './recorder.js';
+import { updateWord } from './store.js';
 
 // ---------- Aides ----------
 export function exParts(ex) {
@@ -47,6 +49,7 @@ export function itemForWord(word, { allowProduce = true } = {}) {
   ][st];
   let kind = opts[Math.floor(Math.random() * opts.length)];
   if (kind === 'definition' && !word.def) kind = 'flash-fr';
+  if (word.mine?.length && st >= 1 && Math.random() < 0.35) kind = 'mine-recall';
   return { kind, wordId: word.id };
 }
 
@@ -473,17 +476,61 @@ R['scenario'] = (el, item, done) => {
   next();
 };
 
-// Shadowing : écouter, répéter à voix haute, comparer (prononciation)
+// Bloc « Je m'enregistre et je compare » : écouter le modèle, sa voix, puis les deux à la suite.
+function recordCompare(container, { text, gender, onRecorded }) {
+  if (!recSupported) return false;
+  const box = h(`<div class="rec-box">
+    <div class="row wrap" style="gap:10px;align-items:center">
+      <button class="btn ghost small" data-rec-start>${icons.mic} ${t('M’enregistrer')}</button>
+      <span class="tiny muted rec-state">${t('Répète la phrase, puis compare ta voix avec le modèle.')}</span>
+    </div>
+    <div class="row wrap rec-play" hidden style="gap:8px;margin-top:10px">
+      <button class="btn quiet small" data-p-model>${icons.sound} ${t('Modèle')}</button>
+      <button class="btn quiet small" data-p-me>${icons.play} ${t('Ma voix')}</button>
+      <button class="btn small" data-p-both>${t('Comparer')}</button>
+    </div>
+  </div>`);
+  container.appendChild(box);
+  let rec = null, url = null;
+  const startBtn = box.querySelector('[data-rec-start]');
+  const state_ = box.querySelector('.rec-state');
+  startBtn.addEventListener('click', async () => {
+    if (rec) {
+      const r = rec; rec = null;
+      startBtn.classList.remove('recording');
+      startBtn.innerHTML = `${icons.mic} ${t('Recommencer')}`;
+      url = await r.stop();
+      state_.textContent = url ? t('Écoute le modèle puis ta voix : rythme, liaisons, intonation.') : t('Rien n’a été enregistré.');
+      if (url) { box.querySelector('.rec-play').hidden = false; onRecorded && onRecorded(); compare(); }
+      return;
+    }
+    stop(); stopRecordingPlayback();
+    try {
+      rec = await startRecording();
+      startBtn.classList.add('recording');
+      startBtn.innerHTML = `<span class="rec-dot"></span> ${t('Arrêter')}`;
+      state_.textContent = t('Je t’enregistre… parle, puis touche « Arrêter ».');
+    } catch (e) {
+      rec = null;
+      state_.textContent = t('Micro refusé : autorise-le dans les réglages du navigateur.');
+    }
+  });
+  const compare = async () => { stopRecordingPlayback(); await speak(text, { gender }); await new Promise(r => setTimeout(r, 300)); await playRecording(url); };
+  box.querySelector('[data-p-model]').addEventListener('click', () => { stopRecordingPlayback(); stop(); speak(text, { gender }); });
+  box.querySelector('[data-p-me]').addEventListener('click', () => { stop(); playRecording(url); });
+  box.querySelector('[data-p-both]').addEventListener('click', compare);
+  return true;
+}
+
+// Shadowing : écouter, répéter à voix haute, s'enregistrer, comparer
 R['shadow'] = (el, item, done) => {
   const g = item.gender || 'f';
-  el.innerHTML = `<div class="prompt-label">${t('Écoute, puis répète à voix haute')}</div>
+  el.innerHTML = `<div class="prompt-label">${t('Écoute, répète, puis compare ta voix')}</div>
     <div class="row"><button class="icon-btn large solid" data-play aria-label="${t('Écouter')}">${icons.sound}</button><button class="btn quiet small" data-slow>${t('Plus lentement')}</button></div>
     <div class="prompt sentence">${highlightHTML(item.en)}</div>
     ${item.fr ? `<div class="small muted">${esc(item.fr)}</div>` : ''}
-    <div class="stack shadow-zone">
-      ${sttSupported ? `<div class="row"><button class="icon-btn large mic" data-rec aria-label="${t('Répéter')}">${icons.mic}</button><span class="small muted rec-hint">${t('Touche le micro et répète la phrase.')}</span></div>` : `<div class="small muted">${t('Répète la phrase à voix haute en imitant le rythme et l’intonation, puis évalue-toi.')}</div>`}
-      <div class="said small"></div>
-    </div>`;
+    <div class="stack shadow-zone"></div>`;
+  const zone = el.querySelector('.shadow-zone');
   const play = rate => { stop(); speak(item.en, { gender: g, rate }); };
   el.querySelector('[data-play]').addEventListener('click', () => play());
   el.querySelector('[data-slow]').addEventListener('click', () => play(0.7));
@@ -491,27 +538,128 @@ R['shadow'] = (el, item, done) => {
   const showGrades = () => {
     if (el.querySelector('.grades')) return;
     el.appendChild(h(`<div class="small muted">${t('Comment était ta prononciation ?')}</div>`));
-    gradeButtons(el, gr => done({ ok: gr >= 1, grade: gr }), [t('À retravailler'), t('Correcte'), t('Fluide'), t('Très naturelle')]);
+    gradeButtons(el, gr => { stopRecordingPlayback(); done({ ok: gr >= 1, grade: gr, used: gr >= 1 ? foundWords(item.en) : [] }); }, [t('À retravailler'), t('Correcte'), t('Fluide'), t('Très naturelle')]);
   };
-  const recBtn = el.querySelector('[data-rec]');
-  if (!recBtn) { showGrades(); return; }
-  let rec = null;
-  recBtn.addEventListener('click', () => {
+  const hasRec = recordCompare(zone, { text: item.en, gender: g, onRecorded: showGrades });
+  if (sttSupported) {
+    const chk = h(`<div><div class="row"><button class="btn quiet small" data-stt>${icons.mic} ${t('Vérifier ce que j’ai dit')}</button><span class="small muted rec-hint"></span></div><div class="said small"></div></div>`);
+    zone.appendChild(chk);
+    let rec = null;
+    const b = chk.querySelector('[data-stt]');
+    b.addEventListener('click', () => {
+      if (rec) { rec.stop(); return; }
+      stop();
+      b.classList.add('rec');
+      const said = chk.querySelector('.said');
+      rec = listen({
+        onInterim: txt => { said.textContent = txt; },
+        onFinal: txt => {
+          if (!txt) return;
+          const ov = overlap(txt, item.en);
+          said.innerHTML = `<div class="feedback ${ov >= 0.8 ? 'ok' : 'ko'}"><div class="verdict">${ov >= 0.8 ? t('Très bien compris') : ov >= 0.5 ? t('Presque') : t('À retravailler')}</div><div>${t('J’ai entendu :')} « ${esc(txt)} »</div><div class="tiny muted">${t('{n} % des mots reconnus', { n: Math.round(ov * 100) })}</div></div>`;
+          showGrades();
+        },
+        onEnd: () => { b.classList.remove('rec'); rec = null; },
+        onError: err => { b.classList.remove('rec'); rec = null; chk.querySelector('.rec-hint').textContent = err === 'not-allowed' ? t('Micro refusé : autorise-le dans les réglages du navigateur.') : t('La reconnaissance vocale n’a pas fonctionné. Évalue-toi après avoir répété.'); showGrades(); },
+      });
+    });
+  }
+  if (!hasRec) zone.appendChild(h(`<div class="small muted">${t('Répète la phrase à voix haute en imitant le rythme et l’intonation, puis évalue-toi.')}</div>`));
+  zone.appendChild(h(`<div><button class="btn quiet small" data-self>${t('Je me suis entraîné(e), m’évaluer')}</button></div>`)).querySelector('[data-self]').addEventListener('click', e => { e.target.remove(); showGrades(); });
+};
+
+// Réflexes chronométrés : dire la phrase en anglais avant la fin du temps.
+R['timed'] = (el, item, done) => {
+  const g = item.gender || 'f';
+  const secs = item.secs || Math.min(14, Math.max(7, Math.round(item.en.split(' ').length * 0.75) + 3));
+  el.innerHTML = `<div class="prompt-label">${t('Dis-le en anglais, à voix haute, avant la fin du temps')}</div>
+    <div class="prompt sentence">${esc(item.fr)}</div>
+    <div class="timer"><i style="animation-duration:${secs}s"></i></div>
+    <div class="row wrap" style="gap:10px;align-items:center"><span class="serif timer-num">${secs}</span>
+      <button class="btn" data-reveal>${t('C’est dit !')}</button>
+      ${sttSupported ? `<button class="btn ghost small" data-stt>${icons.mic} ${t('Répondre au micro')}</button>` : ''}
+    </div>
+    <div class="said small muted"></div>`;
+  const num = el.querySelector('.timer-num');
+  let left = secs, finished = false, rec = null;
+  const iv = setInterval(() => { left -= 1; num.textContent = Math.max(0, left); if (left <= 0) reveal(true); }, 1000);
+  function reveal(timeout = false, heard = '') {
+    if (finished) return;
+    finished = true; clearInterval(iv);
+    if (rec) { try { rec.stop(); } catch (e) { /* */ } }
+    el.querySelector('.timer')?.classList.add('stopped');
+    el.querySelectorAll('[data-reveal],[data-stt]').forEach(b => b.remove());
+    const ov = heard ? overlap(heard, item.en) : null;
+    el.appendChild(h(`<div class="stack">
+      ${timeout ? `<div class="small muted">${t('Temps écoulé. Voici la phrase :')}</div>` : ''}
+      ${heard ? `<div class="small">${t('J’ai entendu :')} « ${esc(heard)} » · ${Math.round(ov * 100)} %</div>` : ''}
+      <div class="model"><div class="row between"><div style="font-size:18px">${highlightHTML(item.en)}</div><button class="icon-btn small" data-say-model>${icons.sound}</button></div></div>
+    </div>`));
+    el.querySelector('[data-say-model]').addEventListener('click', () => { stop(); speak(item.en, { gender: g }); });
+    stop(); speak(item.en, { gender: g });
+    el.appendChild(h(`<div class="small muted">${t('Tu l’as dit ?')}</div>`));
+    gradeButtons(el, gr => done({ ok: gr >= 1, grade: gr, used: gr >= 2 ? foundWords(item.en) : [] }), [t('Pas trouvé'), t('Avec hésitation'), t('Oui'), t('Du tac au tac')]);
+  }
+  el.querySelector('[data-reveal]').addEventListener('click', () => reveal(false));
+  el.querySelector('[data-stt]')?.addEventListener('click', e => {
+    const b = e.currentTarget;
     if (rec) { rec.stop(); return; }
-    stop();
-    recBtn.classList.add('rec');
+    b.classList.add('rec');
     const said = el.querySelector('.said');
     rec = listen({
       onInterim: txt => { said.textContent = txt; },
-      onFinal: txt => {
-        if (!txt) return;
-        const ov = overlap(txt, item.en);
-        said.innerHTML = `<div class="feedback ${ov >= 0.8 ? 'ok' : 'ko'}"><div class="verdict">${ov >= 0.8 ? t('Très bien compris') : ov >= 0.5 ? t('Presque') : t('À retravailler')}</div><div>${t('J’ai entendu :')} « ${esc(txt)} »</div><div class="tiny muted">${t('{n} % des mots reconnus', { n: Math.round(ov * 100) })}</div></div>`;
-        showGrades();
-      },
-      onEnd: () => { recBtn.classList.remove('rec'); rec = null; },
-      onError: err => { recBtn.classList.remove('rec'); rec = null; el.querySelector('.rec-hint').textContent = err === 'not-allowed' ? t('Micro refusé : autorise-le dans les réglages du navigateur.') : t('La reconnaissance vocale n’a pas fonctionné. Évalue-toi après avoir répété.'); showGrades(); },
+      onFinal: txt => { if (txt) reveal(false, txt); },
+      onEnd: () => { b.classList.remove('rec'); rec = null; },
+      onError: () => { b.classList.remove('rec'); rec = null; said.textContent = t('La reconnaissance vocale n’a pas fonctionné. Dis-le à voix haute puis touche « C’est dit ! ».'); },
     });
+  });
+};
+
+// Ma propre phrase : écrire une phrase sur sa vie avec un nouveau mot (elle reviendra en révision).
+R['mine'] = (el, item, done) => {
+  const w = state.words.get(item.wordId);
+  el.innerHTML = `<div class="prompt-label">${t('Écris une phrase sur TA vie avec ce mot')}</div>
+    <div class="row"><div class="prompt">${esc(w.en)}</div><button class="icon-btn" data-say-q>${icons.sound}</button></div>
+    <div class="small muted">${esc(w.fr)}${w.ex ? ` · ${t('Exemple :')} ${esc(clean(w.ex))}` : ''}</div>
+    ${answerField({ placeholder: t('Ex. : I’m really into…') })}
+    <div class="row"><button class="btn" data-save>${t('Garder ma phrase')}</button><button class="btn quiet small" data-skip>${t('Passer')}</button></div>`;
+  bindMic(el);
+  el.querySelector('[data-say-q]').addEventListener('click', () => say(w.en));
+  const field = el.querySelector('.ans');
+  setTimeout(() => field.focus(), 60);
+  el.querySelector('[data-skip]').addEventListener('click', () => done({ ok: true, grade: 1, skipScore: true, recorded: true }));
+  el.querySelector('[data-save]').addEventListener('click', () => {
+    const txt = field.value.trim();
+    if (!txt) { field.focus(); return; }
+    const found = foundWords(txt).includes(w.id);
+    const mine = [...(w.mine || []).filter(x => x.text !== txt), { text: txt, d: Date.now() }].slice(-3);
+    updateWord(w.id, { mine });
+    el.querySelectorAll('[data-save],[data-skip],[data-mic]').forEach(b => b.remove());
+    field.setAttribute('readonly', '');
+    el.appendChild(h(`<div class="feedback ${found ? 'ok' : 'ko'}"><div class="verdict">${found ? t('Phrase enregistrée') : t('Phrase enregistrée, vérifie la forme')}</div>
+      <div class="small">${found ? t('Elle reviendra dans tes révisions : tu devras la retrouver de mémoire.') : t('Je ne retrouve pas « {w} » tel quel. Compare avec l’exemple ; ta phrase reviendra quand même en révision.', { w: esc(w.en) })}</div></div>`));
+    continueBtn(el, () => done({ ok: true, grade: found ? 2 : 1, used: found ? [w.id] : [] }));
+  });
+};
+
+// Retrouver sa propre phrase de mémoire (rappel personnel, très efficace).
+R['mine-recall'] = (el, item, done) => {
+  const w = state.words.get(item.wordId);
+  const list = w.mine || [];
+  if (!list.length) { done({ ok: true, grade: 2, skipScore: true, recorded: true }); return; }
+  const m = list[Math.floor(Math.random() * list.length)].text;
+  const words = m.split(/\s+/);
+  const start = words.slice(0, Math.min(2, Math.max(1, words.length - 3))).join(' ');
+  el.innerHTML = `<div class="prompt-label">${t('Retrouve ta phrase, à voix haute')}</div>
+    <div class="small muted">${t('Ta phrase avec')} « ${esc(w.fr)} »</div>
+    <div class="prompt sentence">${esc(start)} …</div>
+    <div class="row"><button class="btn" data-reveal>${t('Voir ma phrase')}</button></div>`;
+  el.querySelector('[data-reveal]').addEventListener('click', e => {
+    e.target.remove();
+    el.appendChild(h(`<div class="model"><div class="row between"><div style="font-size:18px">${highlightHTML(m)}</div><button class="icon-btn small" data-say-model>${icons.sound}</button></div><div class="tiny muted" style="margin-top:6px">${esc(w.en)} · ${esc(w.fr)}</div></div>`));
+    el.querySelector('[data-say-model]').addEventListener('click', () => say(m));
+    say(m);
+    gradeButtons(el, gr => done({ ok: gr >= 1, grade: gr }));
   });
 };
 
@@ -551,7 +699,7 @@ export function runExercises(container, items, { title, eyebrow, onFinish, onExi
     renderer(el, item, res => {
       if (!res.skipScore) { scored++; if (res.ok) correct++; }
       if (item.wordId && !res.recorded) {
-        const productive = ['flash-fr', 'mcq-fr', 'definition', 'cloze', 'use'].includes(item.kind);
+        const productive = ['flash-fr', 'mcq-fr', 'definition', 'cloze', 'use', 'mine', 'mine-recall'].includes(item.kind);
         recordAnswer(item.wordId, res.grade, item.kind, productive && res.ok);
       }
       if (res.used && res.used.length && res.grade >= 1) markProduced(res.used.filter(id => id !== item.wordId));

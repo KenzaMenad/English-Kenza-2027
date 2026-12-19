@@ -6,6 +6,7 @@ import { esc } from '../util.js';
 import { t, lang } from '../i18n.js';
 import { say } from '../speech.js';
 import { growthSeries, lineChart } from './charts.js';
+import { expressDoneToday, expressStreak } from './express.js';
 
 export function render(el) {
   const now = new Date();
@@ -54,6 +55,19 @@ export function render(el) {
         </div>
         <div class="small muted">${weekDone >= goal ? t('Objectif atteint. Bravo, prends le temps de réviser à ton rythme.') : t('Encore {n} séance(s) pour atteindre ton objectif.', { n: goal - weekDone })}</div>
       </div>
+    </div>
+
+    <div class="grid two section" style="margin-top:16px">
+      <a class="card daily ${expressDoneToday() ? 'done' : ''}" href="#/express" style="text-decoration:none">
+        <div class="row between"><span class="eyebrow">${t('Chaque jour · 5 min')}</span>${expressStreak() ? `<span class="tag">${t('{n} jour(s) d’affilée', { n: expressStreak() })}</span>` : ''}</div>
+        <div class="h2" style="margin-top:6px">${icons.bolt} ${t('Révision express')}</div>
+        <div class="small muted">${expressDoneToday() ? t('Faite aujourd’hui. Bravo !') : t('Tes mots à revoir, deux réflexes chronométrés et une phrase à répéter.')}</div>
+      </a>
+      <a class="card daily" href="#/listen" style="text-decoration:none">
+        <span class="eyebrow">${t('Écran verrouillé')}</span>
+        <div class="h2" style="margin-top:6px">${icons.headphones} ${t('Mode écoute')}</div>
+        <div class="small muted">${t('Le dialogue et le vocabulaire de la semaine, comme un podcast, pour les trajets.')}</div>
+      </a>
     </div>
 
     <div class="grid four section" style="margin-top:16px">

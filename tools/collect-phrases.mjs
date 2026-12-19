@@ -5,7 +5,9 @@ const key = (g, t) => g + '|' + norm(t);
 export const norm = s => String(s).replace(/[’‘]/g, "'").replace(/[“”]/g, '"').replace(/…/g, ' ').replace(/\[|\]/g, '').replace(/\s+/g, ' ').trim().toLowerCase();
 const add = (g, t) => { if (!t || typeof t !== 'string') return; const text = t.replace(/\[|\]/g, '').replace(/…/g, ' ').replace(/\s+/g, ' ').trim(); if (!/[a-z]/i.test(text)) return; out.set(key(g, text), { g, text }); };
 const sentences = p => p.match(/[^.!?]+[.!?]+["”]?\s*/g) || [p];
-for (const n of [1, 2, 3, 4]) {
+const { readdirSync } = await import('fs');
+const nums = readdirSync(`${root}/js/content`).map(f => /^week(\d+)\.js$/.exec(f)).filter(Boolean).map(m => +m[1]).sort((a, b) => a - b);
+for (const n of nums) {
   const w = (await import(`${root}/js/content/week${n}.js`)).default;
   const d = w.discover;
   for (const l of d.lines) add((d.speakers[l.s] || {}).gender || 'f', l.en);
