@@ -851,4 +851,10 @@ export const EN = {
   "Ouverte dans le navigateur": "Opened in the browser",
   "{w} mots, {j} pages de journal, {s} séances faites": "{w} words, {j} journal pages, {s} sessions done",
   "Sur iPhone, l’icône de l’écran d’accueil et Safari ont chacun leurs propres données, et chaque adresse aussi. Pour passer de l’un à l’autre : « Sauvegarder ma progression » ici, puis « Restaurer » de l’autre côté.": "On iPhone, the home screen icon and Safari each have their own data, and so does each web address. To move between them: “Back up my progress” here, then “Restore” on the other side.",
+  "Comment ça marche ?": "How does it work?",
+  "Chaque mot que tu découvres dans un dialogue entre dans tes révisions.": "Every word you discover in a dialogue goes into your reviews.",
+  "L’app te le redemande le lendemain, puis 3 jours après, 7 jours, 14 jours, 30 jours…": "The app asks you again the next day, then 3 days later, 7 days, 14 days, 30 days…",
+  "Si tu le connais, il revient de plus en plus tard. Si tu te trompes, il revient dès le lendemain.": "If you know it, it comes back later and later. If you get it wrong, it comes back the next day.",
+  "Ici, tu fais simplement les mots prévus aujourd’hui : quelques minutes par jour suffisent.": "Here you just do the words due today: a few minutes a day is enough.",
+  "Les boutons en dessous : « mots les plus fragiles » = ceux que tu rates le plus ; « révision libre » = 10 mots au hasard ; « express » = 5 minutes de tout (mots, réflexes, shadowing).": "The buttons below: “weakest words” = the ones you miss most; “free review” = 10 random words; “express” = 5 minutes of everything (words, reflexes, shadowing).",
 };

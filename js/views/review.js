@@ -28,6 +28,15 @@ export function render(el) {
     <div class="eyebrow">${t('Répétition espacée')}</div>
     <h1>Today’s Review</h1>
     <p class="lead">${t('Les mots reviennent au bon moment : J+1, J+3, J+7, J+14, J+30… puis de plus en plus espacés si tu les connais bien, plus vite si tu les oublies.')}</p>
+    <details class="card soft small" style="margin-top:20px"><summary style="cursor:pointer;font-weight:600">${t('Comment ça marche ?')}</summary>
+      <ol style="margin:10px 0 0;padding-left:20px;line-height:1.6">
+        <li>${t('Chaque mot que tu découvres dans un dialogue entre dans tes révisions.')}</li>
+        <li>${t('L’app te le redemande le lendemain, puis 3 jours après, 7 jours, 14 jours, 30 jours…')}</li>
+        <li>${t('Si tu le connais, il revient de plus en plus tard. Si tu te trompes, il revient dès le lendemain.')}</li>
+        <li>${t('Ici, tu fais simplement les mots prévus aujourd’hui : quelques minutes par jour suffisent.')}</li>
+      </ol>
+      <div class="muted" style="margin-top:8px">${t('Les boutons en dessous : « mots les plus fragiles » = ceux que tu rates le plus ; « révision libre » = 10 mots au hasard ; « express » = 5 minutes de tout (mots, réflexes, shadowing).')}</div>
+    </details>
     <div class="card section hero-review tone-coral" style="margin-top:32px;display:flex;align-items:center;gap:28px;flex-wrap:wrap">
       <div><div class="serif" style="font-size:64px;line-height:1">${due.length}</div><div class="muted small">${t('mots à réviser aujourd’hui')}</div></div>
       <div class="spacer"></div>
