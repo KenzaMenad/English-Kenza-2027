@@ -280,7 +280,7 @@ document.addEventListener('click', e => {
 
 export const correctButtonHTML = () => `<button class="btn quiet small corr-btn" type="button" data-correct>${icons.check || ''} ${t('Corriger ma phrase')}</button>`;
 
-// Fiche complète d'un mot ajouté par Kenza : traduction, explication, 2 exemples.
+// Fiche complète d'un mot ajouté par l’utilisatrice : traduction, explication, 2 exemples.
 const wordCache = new Map();
 export async function aiWordInfo(term, { sentence = '' } = {}) {
   const k = term.toLowerCase().trim() + '|' + sentence;

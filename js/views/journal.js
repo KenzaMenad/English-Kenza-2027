@@ -54,7 +54,7 @@ export const KINDS = {
     starters: [['Un film ou une série', 'I just watched '], ['Mon avis', 'In my opinion, '], ['Un souvenir', 'I remember when '], ['Un message', 'Hey! Just wanted to let you know ']],
   },
 };
-// Collections créées par Kenza (Budget, Recettes…) : rangées dans les réglages, donc exportées avec le reste.
+// Collections créées par l’utilisatrice (Budget, Recettes…) : rangées dans les réglages, donc exportées avec le reste.
 const cols = () => state.settings.journalCollections || [];
 const TONES = ['tone-sky', 'tone-coral', 'tone-apricot', 'tone-teal'];
 function allKinds() {

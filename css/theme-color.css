@@ -157,7 +157,7 @@ html[data-theme="color"] .gerr { color: #FF5A5F; text-decoration-color: #FF5A5F;
 html[data-theme="color"] .corr-fix { background: #DCFCE7; color: #166534; }
 html[data-theme="color"] .corr-cat { color: var(--violet); font-weight: 700; }
 
-/* ---------- Une couleur par partie (couleurs choisies par Kenza) ----------
+/* ---------- Une couleur par partie (couleurs choisies) ----------
    Découvrir / dialogues : turquoise · Révisions : corail · Expression orale : abricot · Vocabulaire, progression : bleu */
 html[data-theme="color"][data-section="discover"] { --violet: var(--teal); --violet-d: var(--teal-d); --violet-2: var(--teal-2); --violet-l: var(--teal-l); --violet-b: var(--teal-b); --ivory: var(--teal-bg); }
 html[data-theme="color"][data-section="review"] { --violet: var(--coral); --violet-d: var(--coral-d); --violet-2: var(--coral-2); --violet-l: var(--coral-l); --violet-b: var(--coral-b); --ivory: var(--coral-bg); }

@@ -23,7 +23,7 @@ function wordRow(w) {
       </a>`;
 }
 
-// Mots regroupés par semaine : ceux du programme + ceux que Kenza a ajoutés cette semaine-là.
+// Mots regroupés par semaine : ceux du programme + ceux que l’utilisatrice a ajoutés cette semaine-là.
 function weekGroups() {
   const groups = new Map(allWeeks().map(w => [w.week, { week: w.week, theme: w.theme, program: weekVocab(w.week), mine: [] }]));
   const other = [];
