@@ -168,6 +168,42 @@ export function installWordClicks(lookupExtra) {
   });
   window.addEventListener('hashchange', closePopover);
   window.addEventListener('scroll', closePopover, { passive: true });
+
+  // Sélection de plusieurs mots (appui long puis glisser) : bouton « Ajouter cette expression ».
+  let bar = null, selTimer = null;
+  const hideBar = () => { if (bar) { bar.remove(); bar = null; } };
+  const readSel = () => {
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed || !sel.rangeCount) return null;
+    const range = sel.getRangeAt(0);
+    const node = range.commonAncestorContainer;
+    const host = (node.nodeType === 1 ? node : node.parentElement)?.closest('.dialogue, .chatlog, .story, .prompt, .shadow-text, .quote, .model, .popover-safe');
+    if (!host || host.closest('input, textarea, [contenteditable]')) return null;
+    const text = sel.toString().replace(/[,;:"“”()]/g, ' ').replace(/\s+/g, ' ').replace(/^[^A-Za-z']+|[^A-Za-z'?!]+$/g, '').trim();
+    const n = text.split(' ').filter(Boolean).length;
+    if (!text || n > 8 || !/[a-z]/i.test(text)) return null;
+    const startEl = (range.startContainer.nodeType === 1 ? range.startContainer : range.startContainer.parentElement);
+    return { text, anchor: startEl.closest('.w, .known') || startEl };
+  };
+  document.addEventListener('selectionchange', () => {
+    clearTimeout(selTimer);
+    selTimer = setTimeout(() => {
+      const r = readSel();
+      if (!r) return hideBar();
+      if (!bar) { bar = h(`<button class="sel-add btn" type="button"></button>`); document.body.appendChild(bar); }
+      bar.innerHTML = `${icons.plus} ${t('Ajouter')} « ${esc(r.text.length > 40 ? r.text.slice(0, 40) + '…' : r.text)} »`;
+      bar.onclick = () => {
+        const cur = readSel() || r;
+        hideBar();
+        const term = cur.text;
+        const mine = state.words.get(wordId(term));
+        window.getSelection()?.removeAllRanges();
+        if (mine) return wordPopover(cur.anchor, mine);
+        wordPopover(cur.anchor, lookupExtra(term) || { en: term }, { known: false });
+      };
+    }, 250);
+  });
+  window.addEventListener('hashchange', hideBar);
 }
 
 // Bouton micro + zone de texte : dictée si disponible, sinon écriture.

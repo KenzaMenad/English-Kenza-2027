@@ -128,6 +128,7 @@ function discover(el, s) {
           <button class="chip" data-nohints aria-pressed="${state.settings.noHints}">${t('Sans indices')}</button>
           ${hasAI() ? `<button class="chip" data-natural aria-pressed="false">✨ ${t('Voix naturelle')}</button>` : ''}
           <span class="tiny muted voice-note"></span>
+          <div class="tiny muted" style="width:100%">${t('Touche un mot pour sa traduction. Pour une expression entière, appuie longuement sur un mot puis étire la sélection : un bouton « Ajouter » apparaît.')}</div>
         </div>
       </div>
       <div class="dialogue chatlog ${mode === 'listening' ? 'hide-text hide-fr' : (showFr ? '' : 'hide-fr')}">

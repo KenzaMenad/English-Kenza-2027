@@ -880,4 +880,5 @@ export const EN = {
   "voir": "see",
   "Voir le mot": "See the word",
   "Ajouté dans Vocabulaire → Semaine {n}": "Added to Vocabulary → Week {n}",
+  "Touche un mot pour sa traduction. Pour une expression entière, appuie longuement sur un mot puis étire la sélection : un bouton « Ajouter » apparaît.": "Tap a word for its translation. For a whole expression, long-press a word and stretch the selection: an “Add” button appears.",
 };

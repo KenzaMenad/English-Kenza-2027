@@ -600,3 +600,4 @@ details > summary::-webkit-details-marker { display: none; }
 .grid.two.compact .card { padding: 14px; gap: 6px; }
 .grid.two.compact .h2 { font-size: 16px !important; line-height: 1.2; }
 .grid.two.compact .small { font-size: 12.5px; }
+.sel-add { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(84px + env(safe-area-inset-bottom)); z-index: 60; max-width: 92vw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; box-shadow: 0 6px 20px rgba(0,0,0,.18); }
