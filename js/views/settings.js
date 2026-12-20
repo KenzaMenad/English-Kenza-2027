@@ -104,7 +104,12 @@ export async function render(el) {
         <div class="small muted">${t('Une fois ouverte une première fois, l’application fonctionne hors ligne. La dictée vocale peut nécessiter une connexion selon le navigateur.')} ${sttSupported ? '' : t('La dictée n’est pas disponible sur ce navigateur.')}</div>
       </div>
     </div>
-    <p class="tiny muted" style="margin-top:32px">English 2027 · version 43 · ${t('Données stockées localement (IndexedDB), aucune donnée envoyée à un serveur.')}</p>`;
+    <div class="card soft small" style="margin-top:32px">
+      <b>${t('Où sont mes données ?')}</b>
+      <div class="muted" style="margin-top:4px">${(navigator.standalone || matchMedia('(display-mode: standalone)').matches) ? t('Ouverte depuis l’icône de l’écran d’accueil') : t('Ouverte dans le navigateur')} · ${esc(location.host)} · ${t('{w} mots, {j} pages de journal, {s} séances faites', { w: state.words.size, j: (state.journal || []).length, s: Object.keys(state.progress.completed || {}).length })}</div>
+      <div class="tiny muted" style="margin-top:6px">${t('Sur iPhone, l’icône de l’écran d’accueil et Safari ont chacun leurs propres données, et chaque adresse aussi. Pour passer de l’un à l’autre : « Sauvegarder ma progression » ici, puis « Restaurer » de l’autre côté.')}</div>
+    </div>
+    <p class="tiny muted" style="margin-top:16px">English 2027 · version 44 · ${t('Données stockées localement (IndexedDB), aucune donnée envoyée à un serveur.')}</p>`;
 
   el.querySelector('[data-gsave]').addEventListener('click', async () => {
     const v = el.querySelector('[data-gkey]').value.trim();

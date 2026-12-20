@@ -846,4 +846,9 @@ export const EN = {
   "Retravailler ces phrases ({n})": "Rework these sentences ({n})",
   "Tout recommencer": "Start over",
   "Shadowing des mots": "Word shadowing",
+  "Où sont mes données ?": "Where is my data?",
+  "Ouverte depuis l’icône de l’écran d’accueil": "Opened from the home screen icon",
+  "Ouverte dans le navigateur": "Opened in the browser",
+  "{w} mots, {j} pages de journal, {s} séances faites": "{w} words, {j} journal pages, {s} sessions done",
+  "Sur iPhone, l’icône de l’écran d’accueil et Safari ont chacun leurs propres données, et chaque adresse aussi. Pour passer de l’un à l’autre : « Sauvegarder ma progression » ici, puis « Restaurer » de l’autre côté.": "On iPhone, the home screen icon and Safari each have their own data, and so does each web address. To move between them: “Back up my progress” here, then “Restore” on the other side.",
 };
