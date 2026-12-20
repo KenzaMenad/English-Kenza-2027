@@ -471,3 +471,14 @@ button.card > svg { width: 22px; height: 22px; color: var(--taupe); }
 .card.daily .h2 svg { width: 20px; height: 20px; vertical-align: -2px; margin-right: 4px; }
 .card.daily.done { background: var(--beige); }
 a.chip { text-decoration: none; color: inherit; }
+/* Lecteur flottant : pause accessible à tout moment pendant le dialogue */
+.float-player { position: fixed; left: 50%; transform: translateX(-50%); bottom: calc(18px + var(--safe-b)); z-index: 30; display: flex; align-items: center; gap: 12px; padding: 8px 14px; border-radius: 999px; background: rgba(255,255,255,.96); box-shadow: 0 6px 24px rgba(41,39,34,.14), 0 0 0 1px var(--beige); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); }
+.float-player .icon-btn { width: 44px; height: 44px; }
+.float-player .icon-btn.large { width: 56px; height: 56px; }
+.chatlog { padding-bottom: 96px; }
+.chatlog .bubble-msg { cursor: pointer; }
+
+/* Suivi mot à mot pendant la lecture */
+.chatlog .bubble-msg .en .w, .chatlog .bubble-msg .en .known { transition: color .15s, background-color .15s, box-shadow .15s; border-radius: 4px; }
+.chatlog .line.current .en .said { color: #9A7652; }
+.chatlog .line.current .en .saying { background: #292722; color: #FFFFFF; box-shadow: 0 0 0 2px #292722; }

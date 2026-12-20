@@ -4,7 +4,7 @@ import { icons } from '../icons.js';
 import { esc, shuffle, sample, h } from '../util.js';
 import { t } from '../i18n.js';
 import { highlightHTML } from '../highlight.js';
-import { DialoguePlayer, say, stop, loadVoices, hasUSVoice, ttsSupported, hasRecording, preload } from '../speech.js';
+import { DialoguePlayer, playbackProgress, say, stop, loadVoices, hasUSVoice, ttsSupported, hasRecording, preload } from '../speech.js';
 import { runExercises, itemForWord, clean } from '../exercises.js';
 import { priority, stage } from '../srs.js';
 import { wordId } from '../store.js';
@@ -121,6 +121,7 @@ function discover(el, s) {
         </div>
         <div class="row wrap" style="margin-top:10px;gap:8px">
           ${mode === 'learning' ? `<button class="chip" data-toggle-fr aria-pressed="${showFr}">${icons.translate} ${t('Traduction')}</button>` : `<button class="chip" data-toggle-text aria-pressed="true">${icons.eyeOff} ${t('Masquer le texte')}</button>`}
+          <button class="chip" data-step aria-pressed="${!!state.settings.stepMode}">${t('Une phrase à la fois')}</button>
           <button class="chip" data-nohints aria-pressed="${state.settings.noHints}">${t('Sans indices')}</button>
           <span class="tiny muted voice-note"></span>
         </div>
@@ -145,7 +146,12 @@ function discover(el, s) {
         }).join('')}
       </div>
       <p class="tiny muted" style="margin-top:20px">${t('Synchronisation phrase par phrase : chaque réplique est lue séparément et mise en évidence pendant sa lecture.')}</p>
-      <div class="row" style="margin-top:24px"><button class="btn ghost" data-back>${t('Retour')}</button><button class="btn" data-next>${t('Découvrir le vocabulaire')} ${icons.arrow}</button></div>`;
+      <div class="row" style="margin-top:24px"><button class="btn ghost" data-back>${t('Retour')}</button><button class="btn" data-next>${t('Découvrir le vocabulaire')} ${icons.arrow}</button></div>
+      <div class="float-player" role="group" aria-label="${t('Lecture')}">
+        <button class="icon-btn" data-fprev aria-label="${t('Phrase précédente')}">${icons.prev}</button>
+        <button class="icon-btn large solid" data-fplay aria-label="${t('Lecture')}">${icons.play}</button>
+        <button class="icon-btn" data-fnext aria-label="${t('Phrase suivante')}">${icons.next}</button>
+      </div>`;
 
     const lineEls = [...el.querySelectorAll('.line')];
     // Les messages et images apparaissent en douceur au fil du défilement.
@@ -155,17 +161,71 @@ function discover(el, s) {
       reveals.forEach(x => io.observe(x));
     } else reveals.forEach(x => x.classList.add('in'));
     const playBtn = el.querySelector('[data-play]');
+    const fPlay = el.querySelector('[data-fplay]');
+    let track = null;
     player = new DialoguePlayer(d.lines, {
       genderOf,
       onLine: i => {
         lineEls.forEach((x, j) => x.classList.toggle('current', j === i));
+        clearTrack();
+        track = i >= 0 && player && player.playing ? prepTrack(i) : null;
         if (i >= 0 && lineEls[i]) {
           const r = lineEls[i].getBoundingClientRect();
           if (r.top < 140 || r.bottom > window.innerHeight - 90) lineEls[i].scrollIntoView({ block: 'center', behavior: 'smooth' });
         }
       },
-      onState: playing => { playBtn.innerHTML = playing ? icons.pause : icons.play; playBtn.setAttribute('aria-label', playing ? t('Pause') : t('Lecture')); },
+      onState: playing => {
+        if (!playing && track) { track.words.forEach(w => { w.classList.add('said'); w.classList.remove('saying'); }); track = null; }
+        [playBtn, fPlay].forEach(b => { b.innerHTML = playing ? icons.pause : icons.play; b.setAttribute('aria-label', playing ? t('Pause') : t('Lecture')); });
+      },
     });
+    player.stepMode = !!state.settings.stepMode;
+    // Suivi mot à mot : les mots déjà prononcés se colorent au fil de la lecture.
+    const syl = w => Math.max(1, (w.toLowerCase().replace(/e\b/, '').match(/[aeiouy]+/g) || []).length);
+    const clearTrack = () => el.querySelectorAll('.dialogue .said, .dialogue .saying').forEach(x => x.classList.remove('said', 'saying'));
+    const prepTrack = i => {
+      const en = lineEls[i]?.querySelector('.en');
+      if (!en) return null;
+      const words = [...en.querySelectorAll('.w, .known')];
+      let acc = 0;
+      const ends = words.map(w => {
+        acc += 0.5 + syl(w.textContent);
+        const after = (w.nextSibling && w.nextSibling.nodeType === 3) ? w.nextSibling.textContent : '';
+        const isLast = w === words[words.length - 1];
+        const start = acc;
+        if (!isLast) { if (/[.!?]/.test(after)) acc += 1.6; else if (/[,;:—–]/.test(after)) acc += 0.9; }
+        return start;
+      });
+      return { i, words, ends: ends.map(e => e / (acc || 1)), last: -1 };
+    };
+    const me = player;
+    const tick = () => {
+      if (!el.isConnected || player !== me) return;
+      requestAnimationFrame(tick);
+      if (!track || !player.playing) return;
+      const f = playbackProgress();
+      if (f < 0) return;
+      let k = track.ends.findIndex(e => f <= e);
+      if (k < 0) k = track.words.length - 1;
+      if (k === track.last) return;
+      track.last = k;
+      track.words.forEach((w, j) => { w.classList.toggle('said', j < k); w.classList.toggle('saying', j === k); });
+    };
+    requestAnimationFrame(tick);
+    fPlay.addEventListener('click', () => player.toggle());
+    el.querySelector('[data-fprev]').addEventListener('click', () => player.prev());
+    el.querySelector('[data-fnext]').addEventListener('click', () => { player.next(); });
+    el.querySelector('[data-step]').addEventListener('click', e => {
+      const on = !state.settings.stepMode;
+      saveSettings({ stepMode: on });
+      player.stepMode = on;
+      e.currentTarget.setAttribute('aria-pressed', on);
+    });
+    // Toucher une bulle : la réécouter ; toucher la bulle en cours de lecture : pause.
+    lineEls.forEach((line, i) => line.querySelector('.bubble-msg')?.addEventListener('click', ev => {
+      if (ev.target.closest('.known, .w')) return;
+      if (player.playing && player.index === i) player.pause(); else player.playOne(i);
+    }));
     playBtn.addEventListener('click', () => player.toggle());
     el.querySelector('[data-prev]').addEventListener('click', () => player.prev());
     el.querySelector('[data-next-line]').addEventListener('click', () => player.next());

@@ -146,3 +146,8 @@ html[data-theme="color"] .legend i[style*="--taupe"] { background: #FF9F1C !impo
 html[data-theme="color"] .main-card .tag { background: rgba(255,255,255,.18); }
 html[data-theme="color"] .topbar, html[data-theme="color"] .tabbar, html[data-theme="color"] .reader-toolbar { background: rgba(255,255,255,.95) !important; }
 html[data-theme="color"] .sidebar { background: #fff; }
+
+/* Suivi mot à mot */
+html[data-theme="color"] .chatlog .line.current .en .said { color: #6C5CE7; }
+html[data-theme="color"] .chatlog .line.current .en .saying { background: #FFD43B; color: #1F2937; box-shadow: 0 0 0 2px #FFD43B; }
+html[data-theme="color"] .chatlog .line.right.current .en .said { color: #FFE08A; }

@@ -128,6 +128,21 @@ async function playClip(url, rate) {
   });
 }
 
+// Avancement de la phrase en cours (0 → 1), pour suivre les mots pendant la lecture.
+let ttsStart = 0, ttsEst = 0, ttsChar = -1, ttsLen = 1, ttsActive = false;
+export function playbackProgress() {
+  if (audioEl && endCurrent && !audioEl.paused && isFinite(audioEl.duration) && audioEl.duration > 0) {
+    // Les enregistrements ont ~0,1 s de silence au début et ~0,15 s à la fin.
+    const d = audioEl.duration, a = Math.min(0.1, d * 0.06), b = Math.min(0.15, d * 0.1);
+    return Math.max(0, Math.min(1, (audioEl.currentTime - a) / Math.max(0.2, d - a - b)));
+  }
+  if (ttsActive) {
+    if (ttsChar >= 0) return Math.min(1, ttsChar / ttsLen);
+    return ttsEst ? Math.min(1, (performance.now() - ttsStart) / ttsEst) : 0;
+  }
+  return -1;
+}
+
 let current = null; // garde une référence (bug Chrome : onend non déclenché sinon)
 
 // iOS / Safari : la première lecture doit partir d'un geste de l'utilisateur.
@@ -159,8 +174,11 @@ function utter(text, gender, rate, resolve) {
   u.volume = 1;
   let finished = false;
   const end = ok => { if (!finished) { finished = true; resolve(ok); } };
-  u.onend = () => end(true);
-  u.onerror = () => end(false);
+  ttsStart = performance.now(); ttsChar = -1; ttsLen = Math.max(1, text.length); ttsActive = true;
+  ttsEst = Math.max(800, text.length * 62 / u.rate);
+  u.onboundary = e => { if (current === u && typeof e.charIndex === 'number') ttsChar = e.charIndex; };
+  u.onend = () => { if (current === u) ttsActive = false; end(true); };
+  u.onerror = () => { if (current === u) ttsActive = false; end(false); };
   current = u;
   try { synth.resume(); } catch (e) { /* */ }
   synth.speak(u);
@@ -197,7 +215,7 @@ function speakTTS(text, { gender = 'f', rate } = {}) {
   });
 }
 
-export function stop() { stopAudio(); if (ttsSupported && (synth.speaking || synth.pending)) synth.cancel(); }
+export function stop() { ttsActive = false; stopAudio(); if (ttsSupported && (synth.speaking || synth.pending)) synth.cancel(); }
 
 export function say(text, gender = 'f') { stop(); return speak(text, { gender }); }
 
@@ -226,6 +244,8 @@ export class DialoguePlayer {
       if (token !== this.token) return;
       if (single) break;
       this.index += 1;
+      // Mode « une phrase à la fois » : on s'arrête après chaque réplique.
+      if (this.stepMode && this.index < this.lines.length) break;
       await new Promise(r => setTimeout(r, 350));
     }
     if (token === this.token) {
