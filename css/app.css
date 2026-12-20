@@ -552,3 +552,5 @@ a.chip { text-decoration: none; color: inherit; }
 .journal-kind .small svg { width: 16px; height: 16px; vertical-align: -3px; }
 .check-row span { color: var(--ink) !important; }
 .check-row input:checked + span { color: var(--taupe) !important; }
+button.journal-kind { width: 100%; text-align: left; font: inherit; cursor: pointer; }
+.journal-newcol { border-style: dashed !important; background: transparent !important; box-shadow: none !important; }

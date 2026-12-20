@@ -1,11 +1,11 @@
 // Mon journal : écrire librement en anglais, corriger soi-même ses fautes, puis découvrir une version naturelle.
-import { state, saveJournal, deleteJournal, addWord, wordId } from '../store.js';
+import { state, saveJournal, deleteJournal, addWord, wordId, saveSettings } from '../store.js';
 import { icons } from '../icons.js';
 import { esc, formatDate } from '../util.js';
 import { t, lang } from '../i18n.js';
 import { speak, stop } from '../speech.js';
 import { hasAI, aiJournalCheck, aiJournalNatural, basicJournalCheck } from '../grammar.js';
-import { toast, confirmModal } from '../ui.js';
+import { toast, confirmModal, modal } from '../ui.js';
 import { bindMic } from '../exercises.js';
 
 // Les catégories du carnet. desc = consigne donnée à l'IA ; list = une ligne par élément, à cocher une fois validée.
@@ -54,7 +54,47 @@ export const KINDS = {
     starters: [['Un film ou une série', 'I just watched '], ['Mon avis', 'In my opinion, '], ['Un souvenir', 'I remember when '], ['Un message', 'Hey! Just wanted to let you know ']],
   },
 };
-const kindOf = e => KINDS[e && e.kind] ? e.kind : 'diary';
+// Collections créées par Kenza (Budget, Recettes…) : rangées dans les réglages, donc exportées avec le reste.
+const cols = () => state.settings.journalCollections || [];
+const TONES = ['tone-sky', 'tone-coral', 'tone-apricot', 'tone-teal'];
+function allKinds() {
+  const out = { ...KINDS };
+  cols().forEach((c, i) => {
+    out['c:' + c.id] = {
+      label: c.title, icon: c.list ? 'checklist' : 'journal', tone: TONES[i % TONES.length], list: !!c.list, custom: c,
+      sub: c.list ? 'Ta collection · une ligne par élément, à cocher.' : 'Ta collection · écris ce que tu veux.',
+      desc: `a page of her personal collection titled "${c.title}"${c.list ? ', one item per line (short items are fine)' : ''}`,
+      ph: c.list ? 'One item per line' : 'Write here in English…', starters: [],
+    };
+  });
+  return out;
+}
+const kindOf = e => allKinds()[e && e.kind] ? e.kind : 'diary';
+const newColId = () => Date.now().toString(36);
+
+async function collectionForm(col = null) {
+  const v = await modal({
+    title: col ? t('Modifier la collection') : t('Créer une collection'),
+    body: `<form class="stack" onsubmit="return false">
+      <label class="field">${t('Titre de la collection')}<input type="text" name="title" value="${esc(col?.title || '')}" placeholder="${t('Ex. : Budget, Recettes, Voyages…')}" autocomplete="off"></label>
+      <div class="field">${t('Type de pages')}
+        <label class="check-row"><input type="radio" name="type" value="text" ${col?.list ? '' : 'checked'}><span>${t('Texte libre')}</span></label>
+        <label class="check-row"><input type="radio" name="type" value="list" ${col?.list ? 'checked' : ''}><span>${t('Liste à cocher (une ligne par élément)')}</span></label>
+      </div>
+    </form>`,
+    actions: [{ label: t('Annuler'), value: null }, {
+      label: col ? t('Enregistrer') : t('Créer'),
+      validate: ov => { if (!ov.querySelector('[name=title]').value.trim()) { toast(t('Donne un titre à ta collection.')); return false; } return true; },
+      value: ov => ({ title: ov.querySelector('[name=title]').value.trim(), list: ov.querySelector('[name=type]:checked').value === 'list' }),
+    }],
+    onMount: ov => setTimeout(() => ov.querySelector('[name=title]').focus(), 50),
+  });
+  if (!v) return null;
+  if (col) { saveSettings({ journalCollections: cols().map(c => c.id === col.id ? { ...c, ...v } : c) }); return col.id; }
+  const id = newColId();
+  saveSettings({ journalCollections: [...cols(), { id, ...v }] });
+  return id;
+}
 
 const newId = () => 'j' + Date.now().toString(36);
 const today = () => new Date().toISOString().slice(0, 10);
@@ -64,13 +104,53 @@ let filter = 'all';
 
 export function render(el, params) {
   const id = params[0];
-  if (id === 'new') return editor(el, null, KINDS[params[1]] ? params[1] : 'diary');
+  if (id === 'new') return editor(el, null, allKinds()[params[1]] ? params[1] : 'diary');
+  if (id === 'col') return collectionPage(el, params[1]);
   if (id) return editor(el, id);
   list(el);
 }
 
+function entryRow(e, KS) {
+  const K = KS[kindOf(e)];
+  const todo = K.list && e.status === 'done' ? lines(e.text).filter(x => !(e.checked || []).includes(x)).length : null;
+  return `<a class="list-item journal-item" href="#/journal/${e.id}">
+    <span class="journal-ic">${icons[K.icon] || ''}</span>
+    <div class="grow"><div class="title">${esc((e.text || '').replace(/\n/g, ' · ').slice(0, 90) || t('Texte vide'))}${(e.text || '').length > 90 ? '…' : ''}</div>
+    <div class="tiny muted">${esc(t(K.label))} · ${formatDate(e.date, lang())}${todo !== null ? ' · ' + (todo ? t('{n} à faire', { n: todo }) : t('tout est coché')) : ''}${e.fixedCount ? ' · ' + t('{n} faute(s) corrigée(s)', { n: e.fixedCount }) : ''}</div></div>
+    <span class="tag ${e.status === 'done' ? 'dark' : ''}">${e.status === 'done' ? t('Validé') : t('Brouillon')}</span>
+  </a>`;
+}
+
+function collectionPage(el, cid) {
+  const col = cols().find(c => c.id === cid);
+  if (!col) { location.hash = '#/journal'; return; }
+  const key = 'c:' + cid, KS = allKinds(), K = KS[key];
+  const pages = (state.journal || []).filter(e => e.kind === key);
+  el.innerHTML = `
+    <a class="btn quiet" href="#/journal" style="padding-left:0">${icons.back} ${t('Mon journal')}</a>
+    <div class="eyebrow" style="margin-top:8px">${t('Ma collection')}</div>
+    <h1>${esc(col.title)}</h1>
+    <p class="small muted">${t(K.sub)} ${t('En anglais !')}</p>
+    <div class="row wrap" style="margin-top:16px;gap:10px">
+      <a class="btn" href="#/journal/new/${key}">${icons.plus} ${t('Nouvelle page')}</a>
+      <button class="btn ghost small" data-edit>${icons.edit} ${t('Modifier')}</button>
+      <button class="btn quiet small" data-del>${icons.trash} ${t('Supprimer la collection')}</button>
+    </div>
+    <div class="section" style="margin-top:28px">
+      ${pages.length ? `<div class="list">${pages.map(e => entryRow(e, KS)).join('')}</div>` : `<div class="small muted">${t('Aucune page pour l’instant.')}</div>`}
+    </div>`;
+  el.querySelector('[data-edit]').addEventListener('click', async () => { if (await collectionForm(col)) collectionPage(el, cid); });
+  el.querySelector('[data-del]').addEventListener('click', async () => {
+    if (!(await confirmModal(t('Supprimer cette collection ?'), pages.length ? t('Ses {n} page(s) seront aussi effacées.', { n: pages.length }) : t('Elle est vide.')))) return;
+    pages.forEach(p => deleteJournal(p.id));
+    saveSettings({ journalCollections: cols().filter(c => c.id !== cid) });
+    location.hash = '#/journal';
+  });
+}
+
 function list(el) {
   const entries = state.journal || [];
+  const KS = allKinds();
   const shown = filter === 'all' ? entries : entries.filter(e => kindOf(e) === filter);
   el.innerHTML = `
     <div class="eyebrow">${t('Mon carnet en anglais')}</div>
@@ -86,34 +166,44 @@ function list(el) {
         <div class="small" style="margin-top:10px;font-weight:600">${icons.plus} ${t('Nouvelle page')}</div>
       </a>`;
     }).join('')}</div>
+    <div class="h2 section" style="margin-top:32px">${t('Mes collections')}</div>
+    <div class="grid two section" style="margin-top:12px">${cols().map(c => {
+      const K = KS['c:' + c.id];
+      const n = entries.filter(e => e.kind === 'c:' + c.id).length;
+      return `<a class="card ${K.tone} journal-kind" href="#/journal/col/${c.id}">
+        <div class="row between" style="align-items:flex-start">${icons[K.icon]}<span class="tiny muted">${n ? t('{n} page(s)', { n }) : ''}</span></div>
+        <h3 style="margin-top:10px;font-size:17px">${esc(c.title)}</h3>
+        <div class="small muted" style="margin-top:4px">${c.list ? t('Liste à cocher') : t('Texte libre')}</div>
+      </a>`;
+    }).join('')}
+      <button class="card journal-kind journal-newcol" data-newcol>
+        <div>${icons.plus}</div>
+        <h3 style="margin-top:10px;font-size:17px">${t('Créer une collection')}</h3>
+        <div class="small muted" style="margin-top:4px">${t('Budget, recettes, voyages, idées… donne-lui le titre que tu veux.')}</div>
+      </button>
+    </div>
     <div class="section" style="margin-top:32px">
       <div class="h2">${t('Mes pages')}</div>
-      ${entries.length ? `<div class="filters" style="margin-top:12px"><button class="chip ${filter === 'all' ? 'on' : ''}" data-f="all">${t('Tout')}</button>${Object.entries(KINDS).filter(([k]) => entries.some(e => kindOf(e) === k)).map(([k, K]) => `<button class="chip ${filter === k ? 'on' : ''}" data-f="${k}">${t(K.label)}</button>`).join('')}</div>` : ''}
-      ${shown.length ? `<div class="list" style="margin-top:12px">${shown.map(e => {
-        const K = KINDS[kindOf(e)];
-        const todo = K.list && e.status === 'done' ? lines(e.text).filter(x => !(e.checked || []).includes(x)).length : null;
-        return `<a class="list-item journal-item" href="#/journal/${e.id}">
-          <span class="journal-ic">${icons[K.icon] || ''}</span>
-          <div class="grow"><div class="title">${esc((e.text || '').replace(/\n/g, ' · ').slice(0, 90) || t('Texte vide'))}${(e.text || '').length > 90 ? '…' : ''}</div>
-          <div class="tiny muted">${t(K.label)} · ${formatDate(e.date, lang())}${todo !== null ? ' · ' + (todo ? t('{n} à faire', { n: todo }) : t('tout est coché')) : ''}${e.fixedCount ? ' · ' + t('{n} faute(s) corrigée(s)', { n: e.fixedCount }) : ''}</div></div>
-          <span class="tag ${e.status === 'done' ? 'dark' : ''}">${e.status === 'done' ? t('Validé') : t('Brouillon')}</span>
-        </a>`;
-      }).join('')}</div>` : `<div class="small muted" style="margin-top:12px">${t('Aucune page pour l’instant. Choisis une catégorie ci-dessus pour commencer.')}</div>`}
+      ${entries.length ? `<div class="filters" style="margin-top:12px"><button class="chip ${filter === 'all' ? 'on' : ''}" data-f="all">${t('Tout')}</button>${Object.entries(KS).filter(([k]) => entries.some(e => kindOf(e) === k)).map(([k, K]) => `<button class="chip ${filter === k ? 'on' : ''}" data-f="${k}">${esc(t(K.label))}</button>`).join('')}</div>` : ''}
+      ${shown.length ? `<div class="list" style="margin-top:12px">${shown.map(e => entryRow(e, KS)).join('')}</div>` : `<div class="small muted" style="margin-top:12px">${t('Aucune page pour l’instant. Choisis une catégorie ci-dessus pour commencer.')}</div>`}
     </div>`;
+  if (filter !== 'all' && !KS[filter]) filter = 'all';
   el.querySelectorAll('[data-f]').forEach(b => b.addEventListener('click', () => { filter = b.dataset.f; list(el); }));
+  el.querySelector('[data-newcol]').addEventListener('click', async () => { const id = await collectionForm(); if (id) location.hash = '#/journal/col/' + id; });
 }
 
 function editor(el, id, newKind = 'diary') {
   let entry = id ? (state.journal || []).find(e => e.id === id) : null;
-  if (!entry) entry = { id: newId(), kind: newKind, date: today(), text: KINDS[newKind].template || '', status: 'draft', checks: 0, fixedCount: 0, hintsUsed: 0 };
-  const kind = kindOf(entry), K = KINDS[kind];
+  if (!entry) entry = { id: newId(), kind: newKind, date: today(), text: allKinds()[newKind].template || '', status: 'draft', checks: 0, fixedCount: 0, hintsUsed: 0 };
+  const kind = kindOf(entry), K = allKinds()[kind];
+  const home = K.custom ? '#/journal/col/' + K.custom.id : '#/journal';
   let errors = entry.errors || [];
   let checking = false;
 
   el.innerHTML = `
-    <a class="btn quiet" href="#/journal" style="padding-left:0">${icons.back} ${t('Mon journal')}</a>
+    <a class="btn quiet" href="${home}" style="padding-left:0">${icons.back} ${K.custom ? esc(K.custom.title) : t('Mon journal')}</a>
     <div class="eyebrow" style="margin-top:8px">${formatDate(entry.date, lang())}</div>
-    <h1>${t(K.label)}</h1>
+    <h1>${esc(t(K.label))}</h1>
     <p class="small muted">${t(K.sub)} ${t('En anglais !')}</p>
     <div class="chips journal-ideas" style="margin-top:8px">${K.starters.map(([fr, en], i) => `<button class="chip" data-idea="${i}">${esc(t(fr))}</button>`).join('')}</div>
     <div class="correct-wrap stack" style="margin-top:16px">
@@ -165,7 +255,7 @@ function editor(el, id, newKind = 'diary') {
     ta.dispatchEvent(new Event('input'));
   }));
   el.querySelector('[data-delete]')?.addEventListener('click', async () => {
-    if (await confirmModal(t('Supprimer ce texte ?'), t('Il sera effacé de ton journal.'))) { deleteJournal(entry.id); location.hash = '#/journal'; }
+    if (await confirmModal(t('Supprimer ce texte ?'), t('Il sera effacé de ton journal.'))) { deleteJournal(entry.id); location.hash = home; }
   });
 
   function markedHTML(text) {
@@ -257,7 +347,7 @@ function editor(el, id, newKind = 'diary') {
       ${n.notes.length ? `<div><div class="eyebrow" style="margin-top:8px">${t('Ce qui change')}</div><ul class="corr-list" style="margin-top:6px">${n.notes.map(x => `<li><span class="muted">${esc(x.from || '')}</span> → <b class="corr-fix">${esc(x.to || '')}</b><div class="tiny muted">${esc(x.why || '')}</div></li>`).join('')}</ul></div>` : ''}
       ${n.expressions.length ? `<div><div class="eyebrow" style="margin-top:8px">${t('Expressions à retenir')}</div>${n.expressions.map((x, i) => `<div class="row between" style="margin-top:6px;align-items:center"><div><b>${esc(x.en)}</b> <span class="small muted">${esc(x.fr || '')}</span></div><button class="btn ghost small" data-addexp="${i}" ${state.words.has(wordId(x.en)) ? 'disabled' : ''}>${state.words.has(wordId(x.en)) ? t('Déjà dans mon vocabulaire') : t('Ajouter')}</button></div>`).join('')}</div>` : ''}
     </div>
-    <div class="row wrap" style="margin-top:16px;gap:10px"><a class="btn" href="#/journal/new/${kind}">${t('Nouvelle page')}</a><a class="btn ghost" href="#/journal">${t('Mon journal')}</a></div>`;
+    <div class="row wrap" style="margin-top:16px;gap:10px"><a class="btn" href="#/journal/new/${kind}">${t('Nouvelle page')}</a><a class="btn ghost" href="${home}">${K.custom ? esc(K.custom.title) : t('Mon journal')}</a></div>`;
     box.querySelector('[data-say-nat]').addEventListener('click', () => { stop(); speak(n.natural, { gender: 'f' }); });
     box.querySelectorAll('[data-addexp]').forEach(b => b.addEventListener('click', () => {
       const x = n.expressions[+b.dataset.addexp];
@@ -275,7 +365,7 @@ function editor(el, id, newKind = 'diary') {
       <div class="row between"><div class="eyebrow">${kind === 'shopping' ? t('Ma liste') : kind === 'plan' ? t('Ma semaine') : t('À faire')}</div><button class="icon-btn" data-say-list aria-label="${t('Écouter')}">${icons.sound}</button></div>
       <div class="journal-checks">${items.map((x, i) => `<label class="check-row"><input type="checkbox" data-ci="${i}" ${entry.checked.includes(x) ? 'checked' : ''}><span>${esc(x)}</span></label>`).join('')}</div>
     </div>
-    <div class="row wrap" style="margin-top:16px;gap:10px"><a class="btn ghost" href="#/journal">${t('Mon journal')}</a></div>`;
+    <div class="row wrap" style="margin-top:16px;gap:10px"><a class="btn ghost" href="${home}">${K.custom ? esc(K.custom.title) : t('Mon journal')}</a></div>`;
     box.querySelectorAll('[data-ci]').forEach(c => c.addEventListener('change', () => {
       const x = items[+c.dataset.ci];
       entry.checked = c.checked ? [...new Set([...entry.checked, x])] : entry.checked.filter(y => y !== x);
