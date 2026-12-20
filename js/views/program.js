@@ -54,7 +54,7 @@ export function render(el) {
               const s = w[k];
               const c = state.progress.completed[s.id];
               const isNext = next && next.id === s.id;
-              return `<a class="session-tile ${c ? 'done' : ''} ${isNext ? 'next' : ''}" href="#/session/${s.id}">
+              return `<a class="session-tile kind-${k} ${c ? 'done' : ''} ${isNext ? 'next' : ''}" href="#/session/${s.id}">
                 <span class="kind">${t('Jour')} ${i + 1} · ${KINDS[k].label}</span>
                 <span class="name">${esc(k === 'discover' ? s.title : KINDS[k].fr ? t(KINDS[k].fr) + ' : ' + w.theme.toLowerCase() : w.theme)}</span>
                 <span class="meta">${c ? `${icons.check} ${t('Terminée le')} ${formatDate(c.date, lang())}` : isNext ? `${icons.arrow} ${t('Prochaine séance')}` : `${state.settings.duration} min`}</span>

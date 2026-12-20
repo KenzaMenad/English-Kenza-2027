@@ -52,6 +52,8 @@ export async function render(el) {
 
     <div class="section"><div class="h2">${t('Affichage')}</div>
       <div class="card settings-group" style="margin-top:14px">
+        <div class="setting"><div class="txt"><b>${t('Style de l’application')}</b><span>${t('Deux versions avec la même progression : minimaliste (beige) ou colorée. Ouvre l’autre version pour comparer ; tu peux aussi l’ajouter à ton écran d’accueil.')}</span></div>
+          <div class="ctl">${document.documentElement.dataset.theme === 'color' ? `<a class="btn ghost small" href="./index.html#/settings">${t('Version minimaliste')}</a>` : `<a class="btn small" href="./couleurs.html#/settings">${t('Version colorée')}</a>`}</div></div>
         ${toggle('showTranslations', t('Afficher les traductions'), t('Traduction française sous les dialogues en Learning Mode.'))}
         ${toggle('highlight', t('Mettre en évidence les mots appris'), t('Soulignement discret des mots de ton dictionnaire dans les dialogues, textes et exercices.'))}
         ${toggle('noHints', t('Mode « Sans indices »'), t('Masque les soulignements et les aides pour tester ta mémoire.'))}

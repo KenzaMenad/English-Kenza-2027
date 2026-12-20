@@ -76,11 +76,11 @@ export function lineChart(points, { height = 160 } = {}) {
   const area = `${path('a')} L${x(points.length - 1)},${y(0)} L${x(0)},${y(0)} Z`;
   const ticks = [0, Math.round(max / 2), max];
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Graphique d'évolution">
-    ${ticks.map(v => `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="#E8DFD2" stroke-width="1"/><text x="${pl - 6}" y="${y(v) + 3}" text-anchor="end">${v}</text>`).join('')}
-    <path d="${area}" fill="#E8DFD2" opacity=".55"/>
-    <path d="${path('a')}" fill="none" stroke="#292722" stroke-width="1.5"/>
-    <path d="${path('b')}" fill="none" stroke="#A69A8A" stroke-width="1.5" stroke-dasharray="4 3"/>
-    ${points.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.a)}" r="2.4" fill="#292722"/>`).join('')}
+    ${ticks.map(v => `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" style="stroke:var(--chart-grid,#E8DFD2)" stroke-width="1"/><text x="${pl - 6}" y="${y(v) + 3}" text-anchor="end">${v}</text>`).join('')}
+    <path d="${area}" style="fill:var(--chart-area,#E8DFD2)" opacity=".55"/>
+    <path d="${path('a')}" fill="none" style="stroke:var(--chart-a,#292722)" stroke-width="1.5"/>
+    <path d="${path('b')}" fill="none" style="stroke:var(--chart-b,#A69A8A)" stroke-width="1.5" stroke-dasharray="4 3"/>
+    ${points.map((p, i) => `<circle cx="${x(i)}" cy="${y(p.a)}" r="2.4" style="fill:var(--chart-a,#292722)"/>`).join('')}
     ${points.map((p, i) => (points.length <= 8 || i % 2 === 0) ? `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${p.label}</text>` : '').join('')}
   </svg>`;
 }
@@ -91,10 +91,10 @@ export function barChart(points, { height = 150 } = {}) {
   const bw = (W - pl - pr) / points.length;
   const y = v => pt + (H - pt - pb) * (1 - v / max);
   return `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="Graphique d'activité">
-    ${[0, Math.round(max / 2), max].map(v => `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" stroke="#E8DFD2"/><text x="${pl - 6}" y="${y(v) + 3}" text-anchor="end">${v}</text>`).join('')}
+    ${[0, Math.round(max / 2), max].map(v => `<line x1="${pl}" x2="${W - pr}" y1="${y(v)}" y2="${y(v)}" style="stroke:var(--chart-grid,#E8DFD2)"/><text x="${pl - 6}" y="${y(v) + 3}" text-anchor="end">${v}</text>`).join('')}
     ${points.map((p, i) => {
       const h = H - pb - y(p.v);
-      return `<rect x="${pl + i * bw + bw * 0.28}" y="${y(p.v)}" width="${bw * 0.44}" height="${Math.max(0, h)}" rx="2" fill="${i === points.length - 1 ? '#292722' : '#A69A8A'}"/>
+      return `<rect x="${pl + i * bw + bw * 0.28}" y="${y(p.v)}" width="${bw * 0.44}" height="${Math.max(0, h)}" rx="2" style="fill:${i === points.length - 1 ? 'var(--chart-a,#292722)' : 'var(--chart-b,#A69A8A)'}"/>
       ${(points.length <= 12 || i % 2 === 0) ? `<text x="${pl + i * bw + bw / 2}" y="${H - 6}" text-anchor="middle">${p.label}</text>` : ''}`;
     }).join('')}
   </svg>`;

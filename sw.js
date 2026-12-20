@@ -1,5 +1,5 @@
 // Service worker : met toute l'application en cache pour un usage hors ligne.
-const VERSION = 'english2027-v8';
+const VERSION = 'english2027-v9';
 const ASSETS = [
   "./",
   "./css/app.css",
@@ -12,6 +12,9 @@ const ASSETS = [
   "./icons/icon-512.png",
   "./icons/icon-maskable-512.png",
   "./index.html",
+  "./couleurs.html",
+  "./css/theme-color.css",
+  "./manifest-couleurs.webmanifest",
   "./audio/index.json",
   "./audio/podcasts.json",
   "./js/recorder.js",
