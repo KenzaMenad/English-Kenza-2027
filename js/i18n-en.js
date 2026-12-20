@@ -765,4 +765,10 @@ export const EN = {
   "Traduction automatique": "Automatic translation",
   "Traduction simple, pas toujours la plus naturelle. Avec ta clé Gemini (Paramètres → Correction de mes phrases), tu obtiens la vraie façon de le dire, des variantes et une mini-conversation.": "Simple translation, not always the most natural. With your Gemini key (Settings → Sentence correction), you get the real way to say it, variants and a mini conversation.",
   "Vérifier ou comparer :": "Check or compare:",
+  "Écris ou dis une idée en français…": "Type or say an idea in French…",
+  "Dicter en français": "Dictate in French",
+  "Je t’écoute… dis ta phrase en français.": "Listening… say your sentence in French.",
+  "Micro refusé : autorise-le dans les réglages du navigateur, ou écris ta phrase.": "Microphone blocked: allow it in your browser settings, or type your sentence.",
+  "La dictée nécessite une connexion Internet. Écris ta phrase.": "Dictation needs an Internet connection. Type your sentence.",
+  "Je n’ai rien entendu. Réessaie ou écris ta phrase.": "I didn't hear anything. Try again or type your sentence.",
 };

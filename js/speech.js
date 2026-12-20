@@ -289,10 +289,10 @@ export class DialoguePlayer {
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 export const sttSupported = !!Recognition;
 
-export function listen({ onInterim, onFinal, onEnd, onError }) {
+export function listen({ onInterim, onFinal, onEnd, onError, lang = 'en-US' }) {
   if (!Recognition) return null;
   const r = new Recognition();
-  r.lang = 'en-US';
+  r.lang = lang;
   r.interimResults = true;
   r.continuous = false;
   r.maxAlternatives = 3;

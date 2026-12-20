@@ -4,7 +4,7 @@ import { PHRASEBOOK } from '../content/phrasebook.js';
 import { icons } from '../icons.js';
 import { esc, normFr, sample, shuffle } from '../util.js';
 import { t } from '../i18n.js';
-import { say, speak, stop, sttSupported } from '../speech.js';
+import { say, speak, stop, sttSupported, listen } from '../speech.js';
 import { runExercises } from '../exercises.js';
 import { highlightHTML } from '../highlight.js';
 import { toast } from '../ui.js';
@@ -65,10 +65,12 @@ export function render(el, params) {
     <form class="card section tone-apricot" data-search style="margin-top:32px">
       <div class="eyebrow">How do I say this in English?</div>
       <div class="search-row" style="margin-top:12px">
-        <input type="text" name="q" value="${esc(initialQ)}" placeholder="${t('Écris une idée en français…')}" autocomplete="off">
+        <input type="text" name="q" value="${esc(initialQ)}" placeholder="${t('Écris ou dis une idée en français…')}" autocomplete="off">
+        ${sttSupported ? `<button class="icon-btn mic" type="button" data-fr-mic aria-label="${t('Dicter en français')}">${icons.mic}</button>` : ''}
         <button class="btn" type="submit">${icons.search} ${t('Trouver')}</button>
       </div>
       <div class="tiny muted" style="margin-top:10px">${hasAI() ? t('Écris n’importe quelle phrase en français : l’IA te donne la façon naturelle de la dire en américain, avec variantes et mini-conversation.') : t('Fonctionne hors ligne avec une bibliothèque de {n} formulations du quotidien. Pour une phrase très spécifique, des traducteurs gratuits sont proposés.', { n: PHRASEBOOK.length })}</div>
+      <div class="tiny" data-fr-mic-hint style="margin-top:8px" hidden></div>
     </form>
     <div class="results stack" style="margin-top:16px"></div>
 
@@ -149,6 +151,31 @@ export function render(el, params) {
     }));
   };
   el.querySelector('[data-search]').addEventListener('submit', e => { e.preventDefault(); doSearch(e.target.q.value); });
+  // Micro : tu dis ta phrase en français, elle s'écrit puis se traduit toute seule.
+  const frMic = el.querySelector('[data-fr-mic]');
+  if (frMic) {
+    const field = el.querySelector('[data-search] [name=q]');
+    const hint = el.querySelector('[data-fr-mic-hint]');
+    const setHint = txt => { hint.textContent = txt; hint.hidden = !txt; };
+    let rec = null;
+    frMic.addEventListener('click', () => {
+      if (rec) { rec.stop(); return; }
+      stop();
+      frMic.classList.add('rec');
+      setHint(t('Je t’écoute… dis ta phrase en français.'));
+      let heard = '';
+      rec = listen({
+        lang: 'fr-FR',
+        onInterim: txt => { heard = txt; field.value = txt; },
+        onFinal: txt => { if (txt) { heard = txt; field.value = txt; } },
+        onEnd: () => { frMic.classList.remove('rec'); rec = null; setHint(''); if (heard.trim()) doSearch(heard); },
+        onError: err => {
+          frMic.classList.remove('rec'); rec = null;
+          setHint(err === 'not-allowed' ? t('Micro refusé : autorise-le dans les réglages du navigateur, ou écris ta phrase.') : err === 'network' ? t('La dictée nécessite une connexion Internet. Écris ta phrase.') : t('Je n’ai rien entendu. Réessaie ou écris ta phrase.'));
+        },
+      });
+    });
+  }
   if (initialQ) doSearch(initialQ);
 
   const run = (items, title) => {
