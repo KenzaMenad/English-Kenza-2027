@@ -340,16 +340,30 @@ async function ttsModels() {
   const listed = allNames.filter(n => /tts/.test(n) && !/pro/.test(n)).sort((a, b) => (/lite/.test(a) ? 1 : 0) - (/lite/.test(b) ? 1 : 0) || b.localeCompare(a));
   return ttsModel ? [ttsModel] : (listed.length ? listed : TTS_FALLBACK);
 }
-async function naturalVoice(text, gender = 'f') {
-  if (!hasAI() || Date.now() < ttsBlockedUntil) return null;
-  const key = gender[0] + '|' + text.trim();
+const ttsKey = (text, gender) => (gender || 'f')[0] + '|' + text.trim();
+const ttsCacheKey = key => './tts/' + encodeURIComponent(key).slice(0, 900);
+// Voix naturelle déjà fabriquée (mémoire ou cache du téléphone) : aucune requête réseau.
+async function naturalCached(text, gender = 'f') {
+  const key = ttsKey(text, gender);
   if (ttsMem.has(key)) return ttsMem.get(key);
-  const cacheKey = './tts/' + encodeURIComponent(key).slice(0, 900);
   try {
     const c = await caches.open('english2027-tts');
-    const hit = await c.match(cacheKey);
+    const hit = await c.match(ttsCacheKey(key));
     if (hit) { const u = URL.createObjectURL(await hit.blob()); ttsMem.set(key, u); return u; }
   } catch (e) { /* pas de cache */ }
+  return null;
+}
+async function storeTTS(text, gender, blob) {
+  const key = ttsKey(text, gender);
+  try { const c = await caches.open('english2027-tts'); await c.put(ttsCacheKey(key), new Response(blob)); } catch (e) { /* */ }
+  const u = URL.createObjectURL(blob); ttsMem.set(key, u); return u;
+}
+async function naturalVoice(text, gender = 'f') {
+  const hitU = await naturalCached(text, gender);
+  if (hitU) return hitU;
+  // Quota gratuit de la voix Google très petit (~10 par jour) : on le garde pour les phrases, pas les mots seuls.
+  if (!hasAI() || Date.now() < ttsBlockedUntil || (text.trim().match(/\S+/g) || []).length < 3) return null;
+  const key = ttsKey(text, gender);
   const voice = gender[0] === 'm' ? 'Puck' : 'Aoede';
   const body = { contents: [{ parts: [{ text: `Read this aloud in a natural, warm, conversational American English voice, at a relaxed everyday pace: ${text.trim()}` }] }],
     generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } } };
@@ -363,13 +377,106 @@ async function naturalVoice(text, gender = 'f') {
       const mime = part.inlineData.mimeType || '';
       const blob = /wav/.test(mime) ? new Blob([bytes], { type: 'audio/wav' }) : pcmToWav(bytes, +((mime.match(/rate=(\d+)/) || [])[1] || 24000));
       ttsModel = m;
-      try { const c = await caches.open('english2027-tts'); await c.put(cacheKey, new Response(blob)); } catch (e) { /* */ }
-      const u = URL.createObjectURL(blob); ttsMem.set(key, u); return u;
+      return storeTTS(text, gender, blob);
     } catch (e) {
-      if (e.message === 'rate') { ttsBlockedUntil = Date.now() + 60000; return null; }
+      if (e.message === 'rate') { ttsBlockedUntil = Date.now() + 10 * 60000; return null; }
       if (e.message === 'net' || e.message === 'key') return null;
     }
   }
   return null;
 }
-setNaturalVoice(naturalVoice);
+setNaturalVoice(naturalVoice, naturalCached);
+
+// ---------- Dialogue entier en voix naturelle : UNE seule requête (2 voix), découpée ensuite phrase par phrase ----------
+export async function hasNaturalDialogue(lines) {
+  if (!lines.length) return false;
+  return !!(await naturalCached(lines[0].text, lines[0].gender)) && !!(await naturalCached(lines[lines.length - 1].text, lines[lines.length - 1].gender));
+}
+// Coupe l'audio aux silences qui collent le mieux aux changements de réplique attendus.
+export function splitBySilence(pcm, rate, weights) {
+  const n = weights.length;
+  if (n === 1) return [[0, pcm.length]];
+  const F = Math.round(rate / 100); // 10 ms
+  const frames = Math.floor(pcm.length / F);
+  let peak = 0;
+  const amp = new Float32Array(frames);
+  for (let f = 0; f < frames; f++) { let m = 0; for (let i = f * F; i < (f + 1) * F; i++) { const a = Math.abs(pcm[i]); if (a > m) m = a; } amp[f] = m; if (m > peak) peak = m; }
+  const thr = Math.max(200, peak * 0.04);
+  const runs = [];
+  let st = -1;
+  for (let f = 0; f <= frames; f++) {
+    const silent = f < frames && amp[f] < thr;
+    if (silent && st < 0) st = f;
+    if (!silent && st >= 0) { if (f - st >= 8 && st > 0 && f < frames) runs.push({ s: st, e: f, mid: (st + f) / 2, len: f - st }); st = -1; }
+  }
+  let first = 0; while (first < frames && amp[first] < thr) first++;
+  let last = frames - 1; while (last > 0 && amp[last] < thr) last--;
+  if (runs.length < n - 1) return null;
+  const total = weights.reduce((a, b) => a + b, 0);
+  const span = Math.max(1, last - first);
+  const exp = []; let acc = 0;
+  for (let i = 0; i < n - 1; i++) { acc += weights[i]; exp.push(first + span * acc / total); }
+  // Programmation dynamique : choisir n-1 silences ordonnés, proches des positions attendues et plutôt longs.
+  const R = runs.length, INF = 1e18;
+  const cost = (i, j) => Math.abs(runs[j].mid - exp[i]) / span * 12 - Math.min(runs[j].len, 80) / 80 * 1.5;
+  let prev = new Float64Array(R).fill(INF);
+  const back = [];
+  for (let j = 0; j < R; j++) prev[j] = cost(0, j);
+  back.push(new Int32Array(R).fill(-1));
+  for (let i = 1; i < n - 1; i++) {
+    const cur = new Float64Array(R).fill(INF), bk = new Int32Array(R).fill(-1);
+    let best = INF, bj = -1;
+    for (let j = 0; j < R; j++) {
+      if (j > 0 && prev[j - 1] < best) { best = prev[j - 1]; bj = j - 1; }
+      if (bj >= 0) { cur[j] = best + cost(i, j); bk[j] = bj; }
+    }
+    prev = cur; back.push(bk);
+  }
+  let j = 0; for (let k = 1; k < R; k++) if (prev[k] < prev[j]) j = k;
+  if (prev[j] >= INF) return null;
+  const picks = [];
+  for (let i = n - 2; i >= 0; i--) { picks.unshift(runs[j]); j = back[i][j]; }
+  const pad = 6; // 60 ms gardés autour de la voix
+  const segs = [];
+  let start = first;
+  picks.forEach(r => { segs.push([Math.max(0, start - pad) * F, Math.min(frames, r.s + pad) * F]); start = r.e; });
+  segs.push([Math.max(0, start - pad) * F, Math.min(frames, last + 1 + pad) * F]);
+  return segs;
+}
+export async function naturalDialogue(lines, { names = {} } = {}) {
+  if (!hasAI()) throw new Error('key');
+  const genders = [...new Set(lines.map(l => l.gender[0]))];
+  const label = g => g === 'm' ? 'Man' : 'Woman';
+  const script = lines.map(l => `${label(l.gender[0])}: ${l.text}`).join('\n');
+  const speechConfig = genders.length > 1
+    ? { multiSpeakerVoiceConfig: { speakerVoiceConfigs: [{ speaker: 'Woman', voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Aoede' } } }, { speaker: 'Man', voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Puck' } } }] } }
+    : { voiceConfig: { prebuiltVoiceConfig: { voiceName: genders[0] === 'm' ? 'Puck' : 'Aoede' } } };
+  const body = { contents: [{ parts: [{ text: `Read this conversation between two American friends out loud, like a real, lively everyday conversation: natural emotions, real intonation on questions, follow the punctuation. Leave a clear short pause between turns.\n\n${script}` }] }],
+    generationConfig: { responseModalities: ['AUDIO'], speechConfig } };
+  let lastErr = null;
+  for (const m of await ttsModels()) {
+    try {
+      const j = await gemFetch(`/models/${m}:generateContent`, body, 150000);
+      const part = (j.candidates?.[0]?.content?.parts || []).find(p => p.inlineData);
+      if (!part) continue;
+      const bin = atob(part.inlineData.data); const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const mime = part.inlineData.mimeType || '';
+      let rate = +((mime.match(/rate=(\d+)/) || [])[1] || 24000), off = 0;
+      if (/wav/.test(mime)) { rate = new DataView(bytes.buffer).getUint32(24, true); off = 44; }
+      const pcm = new Int16Array(bytes.buffer, off, Math.floor((bytes.length - off) / 2));
+      const segs = splitBySilence(pcm, rate, lines.map(l => Math.max(4, l.text.replace(/[^A-Za-z]/g, '').length)));
+      if (!segs) { const e = new Error('split'); e.detail = 'découpage impossible'; throw e; }
+      ttsModel = m;
+      for (let i = 0; i < lines.length; i++) {
+        const part16 = pcm.slice(segs[i][0], segs[i][1]);
+        await storeTTS(lines[i].text, lines[i].gender, pcmToWav(new Uint8Array(part16.buffer), rate));
+      }
+      return true;
+    } catch (e) {
+      lastErr = e;
+      if (e.message === 'rate' || e.message === 'net' || e.message === 'key' || e.message === 'split') throw e;
+    }
+  }
+  throw lastErr || new Error('http');
+}

@@ -752,4 +752,11 @@ export const EN = {
   "Voir la version naturelle": "See the natural version",
   "Comment un Américain le dirait": "How an American would say it",
   "Corrige quand même tes fautes dans ton texte : c’est en les corrigeant toi-même que tu progresses.": "Still fix the mistakes in your own text: correcting them yourself is how you improve.",
+  "Voix naturelle": "Natural voice",
+  "Je prépare les voix naturelles de tout le dialogue…": "Preparing natural voices for the whole dialogue…",
+  "Voix naturelles prêtes ! Elles restent sur ton téléphone.": "Natural voices ready! They stay on your phone.",
+  "Voix naturelles prêtes": "Natural voices ready",
+  "Limite gratuite de Google atteinte pour la voix (environ 10 par jour). Réessaie demain : les voix enregistrées restent disponibles.": "Google's free voice limit reached (about 10 a day). Try again tomorrow: the recorded voices are still available.",
+  "Le découpage des répliques a échoué. Réessaie.": "Splitting the lines failed. Try again.",
+  "Impossible de préparer les voix pour le moment.": "Can't prepare the voices right now.",
 };

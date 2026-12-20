@@ -10,6 +10,8 @@ import { runExercises, itemForWord, clean } from '../exercises.js';
 import { priority, stage } from '../srs.js';
 import { wordId } from '../store.js';
 import { ART, cover, sceneFor } from '../illustrations.js';
+import { hasAI, naturalDialogue, hasNaturalDialogue } from '../grammar.js';
+import { toast } from '../ui.js';
 
 const SPEEDS = [0.75, 0.85, 1.0, 1.15];
 
@@ -124,6 +126,7 @@ function discover(el, s) {
           ${mode === 'learning' ? `<button class="chip" data-toggle-fr aria-pressed="${showFr}">${icons.translate} ${t('Traduction')}</button>` : `<button class="chip" data-toggle-text aria-pressed="true">${icons.eyeOff} ${t('Masquer le texte')}</button>`}
           <button class="chip" data-step aria-pressed="${!!state.settings.stepMode}">${t('Une phrase à la fois')}</button>
           <button class="chip" data-nohints aria-pressed="${state.settings.noHints}">${t('Sans indices')}</button>
+          ${hasAI() ? `<button class="chip" data-natural aria-pressed="false">✨ ${t('Voix naturelle')}</button>` : ''}
           <span class="tiny muted voice-note"></span>
         </div>
       </div>
@@ -257,6 +260,31 @@ function discover(el, s) {
       // en Listening, le texte visible reste sans traduction
     });
     el.querySelector('[data-nohints]').addEventListener('click', () => { saveSettings({ noHints: !state.settings.noHints }); player.destroy(); drawDialogue(); });
+    // Voix naturelle Google pour tout le dialogue : une seule requête, gardée ensuite sur le téléphone.
+    const natBtn = el.querySelector('[data-natural]');
+    if (natBtn) {
+      const natLines = d.lines.map(l => ({ text: l.en, gender: genderOf(l) }));
+      let ready = false, busy = false;
+      const paint = () => { natBtn.setAttribute('aria-pressed', String(ready && state.settings.naturalVoice !== false)); natBtn.textContent = '✨ ' + t('Voix naturelle') + (ready && state.settings.naturalVoice !== false ? ' ✓' : ''); };
+      hasNaturalDialogue(natLines).then(r => { ready = r; paint(); });
+      natBtn.addEventListener('click', async () => {
+        if (busy) return;
+        if (ready) { saveSettings({ naturalVoice: state.settings.naturalVoice === false }); paint(); return; }
+        busy = true;
+        const note = el.querySelector('.voice-note');
+        const t0 = Date.now();
+        const tick = () => { if (note) note.textContent = t('Je prépare les voix naturelles de tout le dialogue…') + ' ' + Math.round((Date.now() - t0) / 1000) + ' s'; };
+        tick(); const timer = setInterval(tick, 1000);
+        try {
+          await naturalDialogue(natLines);
+          ready = true; if (state.settings.naturalVoice === false) saveSettings({ naturalVoice: true });
+          if (note) note.textContent = t('Voix naturelles prêtes ! Elles restent sur ton téléphone.');
+          toast(t('Voix naturelles prêtes'));
+        } catch (e) {
+          if (note) note.textContent = e.message === 'rate' ? t('Limite gratuite de Google atteinte pour la voix (environ 10 par jour). Réessaie demain : les voix enregistrées restent disponibles.') : e.message === 'split' ? t('Le découpage des répliques a échoué. Réessaie.') : t('Impossible de préparer les voix pour le moment.') + (e.detail ? ` (${e.detail.slice(0, 100)})` : '');
+        } finally { clearInterval(timer); busy = false; paint(); }
+      });
+    }
     el.querySelector('[data-back]').addEventListener('click', () => go(0));
     el.querySelector('[data-next]').addEventListener('click', () => go(2));
     preload([]).then(() => loadVoices()).then(() => {
