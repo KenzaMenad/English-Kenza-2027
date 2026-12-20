@@ -675,4 +675,6 @@ export const EN = {
   "se remplit automatiquement": "fills in automatically",
   "Écris le mot en anglais.": "Type the word in English.",
   "Traduction impossible pour le moment : écris-la toi-même ou réessaie plus tard.": "Translation isn't possible right now: type it yourself or try again later.",
+  "Traduction trouvée. Explication et exemples en cours…": "Translation found. Explanation and examples on the way…",
+  "Explication et exemples en cours…": "Explanation and examples on the way…",
 };

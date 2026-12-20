@@ -5,7 +5,7 @@ import { status, STATUS_LABEL, successRate } from './srs.js';
 import { say } from './speech.js';
 import { t, lang } from './i18n.js';
 import { examplesFor, currentWeek, weekOfWord } from './content/index.js';
-import { wordInfo } from './grammar.js';
+import { wordInfo, hasAI } from './grammar.js';
 
 export function toast(msg, ms = 2600) {
   document.querySelectorAll('.toast').forEach(x => x.remove());
@@ -123,7 +123,11 @@ export function wordPopover(anchor, wordOrEntry, { known = true } = {}) {
   dl.innerHTML = `<dd class="muted small" data-loading>${t('Traduction en cours…')}</dd>`;
   actions.innerHTML = '';
   placePopover(el, anchor);
-  wordInfo(w.en, { sentence }).then(info => {
+  wordInfo(w.en, { sentence, onQuick: fr => {
+    if (pop !== el || !dl.querySelector('[data-loading]')) return;
+    dl.innerHTML = `<dt>${t('Sens')}</dt><dd><b style="font-weight:500">${esc(fr)}</b></dd>${hasAI() ? `<dd class="muted small" data-loading style="grid-column:1/-1">${t('Explication et exemples en cours…')}</dd>` : ''}`;
+    placePopover(el, anchor);
+  } }).then(info => {
     if (pop !== el) return;
     w = { ...info };
     el.querySelector('[data-term]').textContent = w.en;

@@ -54,18 +54,21 @@ function markedHTML(text, matches) {
 // ---------- Correction par IA (Google Gemini, clé gratuite de l'utilisatrice) ----------
 const GEM = 'https://generativelanguage.googleapis.com/v1beta';
 export const hasAI = () => !!(state.settings.geminiKey || '').trim();
-async function gemFetch(path, body) {
+async function gemFetch(path, body, timeoutMs = body ? 30000 : 10000) {
   const key = state.settings.geminiKey.trim();
   let r;
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), timeoutMs);
   try {
     r = await fetch(GEM + path, {
       method: body ? 'POST' : 'GET',
       headers: { 'x-goog-api-key': key, ...(body ? { 'Content-Type': 'application/json' } : {}) },
       body: body ? JSON.stringify(body) : undefined,
+      signal: ctl.signal,
     });
   } catch (e) {
-    const err = new Error('net'); err.detail = String(e && e.message || e); throw err;
-  }
+    const err = new Error('net'); err.detail = ctl.signal.aborted ? 'délai dépassé' : String(e && e.message || e); throw err;
+  } finally { clearTimeout(timer); }
   if (!r.ok) {
     let msg = '';
     try { const j = await r.json(); msg = (j.error && (j.error.message || j.error.status)) || ''; } catch (e) { /* */ }
@@ -99,13 +102,22 @@ export async function pickModel(force = false) {
   if (force) { candidates = null; saveSettings({ geminiModel: '' }); }
   return state.settings.geminiModel || (await modelCandidates())[0];
 }
-async function generate(prompt) {
-  const body = { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2, responseMimeType: 'application/json' } };
+// fast : sans « réflexion » du modèle (réponse en 1-3 s au lieu de 10-30 s), pour les tâches simples.
+const noThinking = m => /gemini-(2\.5|flash-latest|flash-lite)/.test(m) && !/pro/.test(m) ? { thinkingConfig: { thinkingBudget: 0 } } : /gemini-[3-9]/.test(m) && /flash/.test(m) ? { thinkingConfig: { thinkingLevel: 'minimal' } } : {};
+async function generate(prompt, { fast = false } = {}) {
+  const base = { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2, responseMimeType: 'application/json' } };
   const list = state.settings.geminiModel ? [state.settings.geminiModel, ...(await modelCandidates()).filter(m => m !== state.settings.geminiModel)] : await modelCandidates();
   let last = null;
   for (const m of list.slice(0, 6)) {
     try {
-      const j = await gemFetch(`/models/${m}:generateContent`, body);
+      const extra = fast ? noThinking(m) : {};
+      const body = { ...base, generationConfig: { ...base.generationConfig, ...extra } };
+      let j;
+      try { j = await gemFetch(`/models/${m}:generateContent`, body); }
+      catch (e) {
+        if (e.status === 400 && extra.thinkingConfig) j = await gemFetch(`/models/${m}:generateContent`, base);
+        else throw e;
+      }
       if (state.settings.geminiModel !== m) saveSettings({ geminiModel: m });
       return j;
     } catch (e) {
@@ -250,8 +262,8 @@ export async function aiWordInfo(term, { sentence = '' } = {}) {
   const prompt = `You are an American English teacher for a French speaker (B1). She wants to learn this word or expression: """${term.trim()}"""
 ${sentence ? `She saw it in this sentence: """${sentence}""" (give the meaning used there).\n` : ''}If it is an inflected form (e.g. "went", "kids", "figured"), use the dictionary form, unless it is part of a common expression in the sentence (then give the expression, e.g. "figure out"). Fix obvious spelling mistakes.
 Reply ONLY with JSON: {"en": "the word or expression to learn", "fr": "short French translation (1 to 3 options, comma-separated)", "def": "a simple English definition (max 15 words)", "ipa": "American IPA between slashes", "use": "one short usage note ${fr ? 'in French (tutoiement)' : 'in English'}: when natives use it, register, common trap for French speakers", "ex": "a natural everyday American example sentence", "exFr": "its French translation", "ex2": "a second, different example sentence", "ex2Fr": "its French translation"}`;
-  const j = await generate(prompt);
-  const raw = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
+  const j = await generate(prompt, { fast: true });
+  const raw = (j.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
   const m = raw.match(/\{[\s\S]*\}/);
   if (!m) { const err = new Error('http'); err.detail = 'réponse illisible'; throw err; }
   const res = JSON.parse(m[0]);
@@ -261,20 +273,25 @@ Reply ONLY with JSON: {"en": "the word or expression to learn", "fr": "short Fre
   wordCache.set(k, out);
   return out;
 }
-// Sans clé : traduction seule via un service gratuit (MyMemory).
+// Sans clé : traduction seule via un service gratuit (MyMemory). Rapide (≈1 s).
 export async function freeTranslate(term) {
-  const r = await fetch('https://api.mymemory.translated.net/get?langpair=en|fr&q=' + encodeURIComponent(term.trim()));
-  if (!r.ok) throw new Error('net');
-  const j = await r.json();
-  const fr = (j.responseData?.translatedText || '').trim();
-  if (!fr || fr.toLowerCase() === term.trim().toLowerCase()) throw new Error('none');
-  return fr;
+  const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 8000);
+  try {
+    const r = await fetch('https://api.mymemory.translated.net/get?langpair=en|fr&q=' + encodeURIComponent(term.trim()), { signal: ctl.signal });
+    if (!r.ok) throw new Error('net');
+    const j = await r.json();
+    const fr = (j.responseData?.translatedText || '').trim();
+    if (!fr || fr.toLowerCase() === term.trim().toLowerCase()) throw new Error('none');
+    return fr;
+  } finally { clearTimeout(timer); }
 }
-// Ce qu'on peut obtenir pour un mot : fiche IA si une clé existe, sinon traduction simple.
-export async function wordInfo(term, opts = {}) {
+// Fiche d'un mot. onQuick(fr) reçoit tout de suite la traduction simple, pendant que l'IA prépare le reste.
+export async function wordInfo(term, { onQuick, ...opts } = {}) {
+  const quick = freeTranslate(term).then(fr => { onQuick && onQuick(fr); return fr; });
+  quick.catch(() => {});
   if (hasAI()) {
     try { return { ...(await aiWordInfo(term, opts)), ai: true }; }
-    catch (e) { try { return { en: term.trim(), fr: await freeTranslate(term), ai: false, aiError: e }; } catch { throw e; } }
+    catch (e) { try { return { en: term.trim(), fr: await quick, ai: false, aiError: e }; } catch { throw e; } }
   }
-  return { en: term.trim(), fr: await freeTranslate(term), ai: false };
+  return { en: term.trim(), fr: await quick, ai: false };
 }

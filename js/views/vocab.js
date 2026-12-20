@@ -8,7 +8,7 @@ import { say } from '../speech.js';
 import { highlightHTML } from '../highlight.js';
 import { clean } from '../exercises.js';
 import { examplesFor, allWeeks, weekVocab, currentWeek, weekOfWord } from '../content/index.js';
-import { wordInfo } from '../grammar.js';
+import { wordInfo, hasAI } from '../grammar.js';
 
 const STATUSES = ['all', 'new', 'learning', 'review', 'mastered'];
 let filters = { q: '', status: 'all', theme: 'all', sort: 'recent', view: 'weeks' };
@@ -237,7 +237,11 @@ export function openWordForm(prefill = {}, existingId = null) {
     if (!force && filledFor === en.toLowerCase()) return true;
     if (busy) return busy;
     st.textContent = t('Traduction en cours…');
-    busy = wordInfo(en).then(info => {
+    busy = wordInfo(en, { onQuick: fr => {
+      const x = ov.querySelector('[name=fr]');
+      if (!x.value.trim()) x.value = fr;
+      if (hasAI()) st.textContent = t('Traduction trouvée. Explication et exemples en cours…');
+    } }).then(info => {
       const set = (n, v) => { const x = ov.querySelector(`[name=${n}]`); if (v && (force || !x.value.trim() || n === 'fr')) x.value = v; };
       if (info.ai && info.en && info.en.toLowerCase() !== en.toLowerCase() && !existingId) enEl.value = info.en;
       ['fr', 'def', 'ipa', 'ex', 'ex2'].forEach(n => set(n, info[n]));
