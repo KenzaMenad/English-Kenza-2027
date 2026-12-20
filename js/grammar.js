@@ -340,7 +340,7 @@ async function ttsModels() {
   const listed = allNames.filter(n => /tts/.test(n) && !/pro/.test(n)).sort((a, b) => (/lite/.test(a) ? 1 : 0) - (/lite/.test(b) ? 1 : 0) || b.localeCompare(a));
   return ttsModel ? [ttsModel] : (listed.length ? listed : TTS_FALLBACK);
 }
-const ttsKey = (text, gender) => (gender || 'f')[0] + '|' + text.trim();
+const ttsKey = (text, gender) => 'v2|' + (gender || 'f')[0] + '|' + text.trim();
 const ttsCacheKey = key => './tts/' + encodeURIComponent(key).slice(0, 900);
 // Voix naturelle déjà fabriquée (mémoire ou cache du téléphone) : aucune requête réseau.
 async function naturalCached(text, gender = 'f') {
@@ -365,7 +365,7 @@ async function naturalVoice(text, gender = 'f') {
   if (!hasAI() || Date.now() < ttsBlockedUntil || (text.trim().match(/\S+/g) || []).length < 3) return null;
   const key = ttsKey(text, gender);
   const voice = gender[0] === 'm' ? 'Puck' : 'Aoede';
-  const body = { contents: [{ parts: [{ text: `Read this aloud in a natural, warm, conversational American English voice, at a relaxed everyday pace: ${text.trim()}` }] }],
+  const body = { contents: [{ parts: [{ text: `Read it aloud like a real person speaking, full of genuine emotion and expression: follow every comma (short pause), period (full stop), question mark (real rising question intonation) and exclamation mark (excitement, surprise). Warm, natural, conversational American English, relaxed everyday pace, never flat or robotic.\n\n${text.trim()}` }] }],
     generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } } };
   for (const m of await ttsModels()) {
     try {
@@ -451,7 +451,7 @@ export async function naturalDialogue(lines, { names = {} } = {}) {
   const speechConfig = genders.length > 1
     ? { multiSpeakerVoiceConfig: { speakerVoiceConfigs: [{ speaker: 'Woman', voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Aoede' } } }, { speaker: 'Man', voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Puck' } } }] } }
     : { voiceConfig: { prebuiltVoiceConfig: { voiceName: genders[0] === 'm' ? 'Puck' : 'Aoede' } } };
-  const body = { contents: [{ parts: [{ text: `Read this conversation between two American friends out loud, like a real, lively everyday conversation: natural emotions, real intonation on questions, follow the punctuation. Leave a clear short pause between turns.\n\n${script}` }] }],
+  const body = { contents: [{ parts: [{ text: `This is a conversation between two American friends. Read it aloud like a real person speaking, full of genuine emotion and expression: follow every comma (short pause), period (full stop), question mark (real rising question intonation) and exclamation mark (excitement, surprise). Warm, natural, conversational American English, relaxed everyday pace, never flat or robotic. Each speaker reacts emotionally to what the other says. Leave a clear short pause between turns.\n\n${script}` }] }],
     generationConfig: { responseModalities: ['AUDIO'], speechConfig } };
   let lastErr = null;
   for (const m of await ttsModels()) {
