@@ -95,7 +95,7 @@ function detail(el, id) {
       ${w.use ? `<p class="muted">${esc(w.use)}</p>` : ''}
     </div>
     <div class="grid two section" style="margin-top:28px">
-      <div class="card stack">
+      <div class="card stack tone-auto">
         ${w.def ? `<div><div class="eyebrow">${t('Définition')}</div><div style="margin-top:6px">${esc(w.def)}</div></div>` : ''}
         ${exs.length ? `<div><div class="eyebrow">${exs.length > 1 ? t('Exemples') : t('Exemple')}</div>${exs.map((x, i) => `<div class="ex-item"><div class="row" style="align-items:flex-start"><span class="ex-num">${i + 1}</span><div style="flex:1"><div class="italic">${highlightHTML(x.en)}</div>${x.fr ? `<div class="small muted">${esc(x.fr)}</div>` : ''}</div><button class="icon-btn small" data-say-ex="${i}" aria-label="${t('Écouter l’exemple')}">${icons.sound}</button></div></div>`).join('')}</div>` : ''}
         <div><div class="eyebrow">${t('Mes phrases')}</div>
@@ -104,7 +104,7 @@ function detail(el, id) {
           <div style="margin-top:6px"><button class="btn quiet small corr-btn" type="button" data-correct>${icons.check} ${t('Corriger ma phrase')}</button></div><div class="correct-out"></div></div>
         </div>
       </div>
-      <div class="card stack">
+      <div class="card stack tone-auto">
         <div class="row between"><span class="eyebrow">${t('Statut')}</span><span><span class="status-dot st-${st}"></span>${statusLabel(st)}</span></div>
         <div class="row between"><span class="eyebrow">${t('Découvert le')}</span><span>${formatDate(w.addedAt, lang())}</span></div>
         <div class="row between"><span class="eyebrow">${t('Taux de réussite')}</span><span>${r === null ? '—' : Math.round(r * 100) + ' %'} <span class="muted small">(${w.correct}/${w.total})</span></span></div>

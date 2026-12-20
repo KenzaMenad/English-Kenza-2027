@@ -27,14 +27,14 @@ export function render(el) {
     <div class="eyebrow">${t('Sans compétition, juste ton chemin')}</div>
     <h1>${t('Ma progression')}</h1>
     <div class="grid four section" style="margin-top:32px">
-      <div class="card stat"><div class="num">${total}</div><div class="label">${t('Mots découverts')}</div></div>
-      <div class="card stat"><div class="num">${st.mastered}</div><div class="label">${t('Mots maîtrisés')}</div></div>
-      <div class="card stat"><div class="num">${dueWords().length}</div><div class="label">${t('Mots à réviser')}</div></div>
-      <div class="card stat"><div class="num">${sessions}</div><div class="label">${t('Séances terminées')}</div></div>
-      <div class="card stat"><div class="num">${rate === null ? '—' : rate + '%'}</div><div class="label">${t('Taux de réussite')}</div></div>
-      <div class="card stat"><div class="num">${active}</div><div class="label">${t('Mots utilisés activement')}</div></div>
-      <div class="card stat"><div class="num">${activeDaysLast30()}</div><div class="label">${t('Jours actifs sur 30')}</div></div>
-      <div class="card stat"><div class="num">${streak()}</div><div class="label">${t('Jours consécutifs')}</div></div>
+      <div class="card stat tone-auto"><div class="num">${total}</div><div class="label">${t('Mots découverts')}</div></div>
+      <div class="card stat tone-auto"><div class="num">${st.mastered}</div><div class="label">${t('Mots maîtrisés')}</div></div>
+      <div class="card stat tone-auto"><div class="num">${dueWords().length}</div><div class="label">${t('Mots à réviser')}</div></div>
+      <div class="card stat tone-auto"><div class="num">${sessions}</div><div class="label">${t('Séances terminées')}</div></div>
+      <div class="card stat tone-auto"><div class="num">${rate === null ? '—' : rate + '%'}</div><div class="label">${t('Taux de réussite')}</div></div>
+      <div class="card stat tone-auto"><div class="num">${active}</div><div class="label">${t('Mots utilisés activement')}</div></div>
+      <div class="card stat tone-auto"><div class="num">${activeDaysLast30()}</div><div class="label">${t('Jours actifs sur 30')}</div></div>
+      <div class="card stat tone-auto"><div class="num">${streak()}</div><div class="label">${t('Jours consécutifs')}</div></div>
     </div>
 
     <div class="row between section" style="margin-top:40px">
@@ -42,15 +42,15 @@ export function render(el) {
       <div class="segmented"><button data-unit="week" class="${unit === 'week' ? 'on' : ''}">${t('Semaines')}</button><button data-unit="month" class="${unit === 'month' ? 'on' : ''}">${t('Mois')}</button></div>
     </div>
     <div class="grid two" style="margin-top:16px">
-      <div class="card"><div class="eyebrow">${t('Vocabulaire passif → actif')}</div><div class="chart" style="margin-top:16px">${lineChart(growthSeries(n, unit))}</div>
+      <div class="card tone-auto"><div class="eyebrow">${t('Vocabulaire passif → actif')}</div><div class="chart" style="margin-top:16px">${lineChart(growthSeries(n, unit))}</div>
         <div class="legend" style="margin-top:8px"><span><i style="background:var(--ink)"></i>${t('Mots découverts')}</span><span><i style="background:var(--taupe)"></i>${t('Vocabulaire actif (produit au moins une fois)')}</span></div></div>
-      <div class="card"><div class="eyebrow">${t('Réponses par')} ${unit === 'week' ? t('semaine') : t('mois')}</div><div class="chart" style="margin-top:16px">${barChart(activitySeries(n, unit))}</div></div>
+      <div class="card tone-auto"><div class="eyebrow">${t('Réponses par')} ${unit === 'week' ? t('semaine') : t('mois')}</div><div class="chart" style="margin-top:16px">${barChart(activitySeries(n, unit))}</div></div>
     </div>
 
     <div class="grid two section" style="margin-top:16px">
-      <div class="card"><div class="eyebrow">${t('Régularité')}</div><div style="margin-top:16px">${heatmap(22)}</div>
+      <div class="card tone-auto"><div class="eyebrow">${t('Régularité')}</div><div style="margin-top:16px">${heatmap(22)}</div>
         <div class="legend" style="margin-top:10px"><span>${t('Moins')}</span>${[0, 1, 2, 3, 4].map(l => `<span class="heat" style="display:inline-grid;grid-template-rows:1fr"><i data-l="${l}"></i></span>`).join('')}<span>${t('Plus')}</span></div></div>
-      <div class="card"><div class="eyebrow">${t('Niveau de maîtrise')}</div>
+      <div class="card tone-auto"><div class="eyebrow">${t('Niveau de maîtrise')}</div>
         <div class="bars-h" style="margin-top:12px">${['new', 'learning', 'review', 'mastered'].map(s => `<div class="bar"><span><span class="status-dot st-${s}"></span>${statusLabel(s)}</span><span class="track"><i style="width:${total ? st[s] / total * 100 : 0}%;${s === 'mastered' ? 'background:var(--ink)' : ''}"></i></span><span class="small" style="text-align:right">${st[s]}</span></div>`).join('')}</div>
       </div>
     </div>

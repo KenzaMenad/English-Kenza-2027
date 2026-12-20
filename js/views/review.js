@@ -28,7 +28,7 @@ export function render(el) {
     <div class="eyebrow">${t('Répétition espacée')}</div>
     <h1>Today’s Review</h1>
     <p class="lead">${t('Les mots reviennent au bon moment : J+1, J+3, J+7, J+14, J+30… puis de plus en plus espacés si tu les connais bien, plus vite si tu les oublies.')}</p>
-    <div class="card section hero-review" style="margin-top:32px;display:flex;align-items:center;gap:28px;flex-wrap:wrap">
+    <div class="card section hero-review tone-coral" style="margin-top:32px;display:flex;align-items:center;gap:28px;flex-wrap:wrap">
       <div><div class="serif" style="font-size:64px;line-height:1">${due.length}</div><div class="muted small">${t('mots à réviser aujourd’hui')}</div></div>
       <div class="spacer"></div>
       ${due.length ? `<button class="btn" data-start>${t('Commencer la révision')} ${icons.arrow}</button>` : `<div class="muted small" style="max-width:320px">${state.words.size ? t('Tout est à jour. Tu peux faire une révision libre si tu en as envie.') : t('Tes premiers mots arriveront après ta première séance Discover.')}</div>`}

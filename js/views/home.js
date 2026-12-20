@@ -31,7 +31,7 @@ export function render(el) {
     <p class="lead">${next ? t('Ta prochaine séance est prête. Une vingtaine de minutes suffisent.') : t('Tu as terminé toutes les séances disponibles. Continue avec tes révisions et l’expression orale.')}</p>
 
     <div class="hero section" style="margin-top:36px">
-      <div class="card main-card">
+      <div class="card main-card ${next ? ({ discover: 'tone-teal', remember: 'tone-coral', speak: 'tone-apricot' })[next.kind] || '' : 'tone-coral'}">
         <div class="row between">
           <span class="eyebrow">${t('Prochaine séance')} · ${esc(relativeDay(when))}</span>
           ${next ? `<span class="tag">${t('Semaine')} ${next.week}</span>` : ''}
@@ -47,7 +47,7 @@ export function render(el) {
             ${due ? `<a class="btn ghost" href="#/review">${t('{n} mots à réviser', { n: due })}</a>` : ''}
           </div>` : `<div class="row wrap"><a class="btn" href="#/review">${t('Today’s Review')}</a><a class="btn ghost" href="#/oral">${t('Expression orale')}</a></div>`}
       </div>
-      <div class="card stack" style="justify-content:space-between">
+      <div class="card stack tone-sky" style="justify-content:space-between">
         <div>
           <div class="eyebrow">${t('Objectif de la semaine')}</div>
           <div class="row" style="align-items:baseline;margin-top:10px"><span class="serif" style="font-size:48px;line-height:1">${weekDone}</span><span class="muted">/ ${goal} ${t('séances')}</span></div>
@@ -58,12 +58,12 @@ export function render(el) {
     </div>
 
     <div class="grid two section" style="margin-top:16px">
-      <a class="card daily ${expressDoneToday() ? 'done' : ''}" href="#/express" style="text-decoration:none">
+      <a class="card daily tone-coral ${expressDoneToday() ? 'done' : ''}" href="#/express" style="text-decoration:none">
         <div class="row between"><span class="eyebrow">${t('Chaque jour · 5 min')}</span>${expressStreak() ? `<span class="tag">${t('{n} jour(s) d’affilée', { n: expressStreak() })}</span>` : ''}</div>
         <div class="h2" style="margin-top:6px">${icons.bolt} ${t('Révision express')}</div>
         <div class="small muted">${expressDoneToday() ? t('Faite aujourd’hui. Bravo !') : t('Tes mots à revoir, deux réflexes chronométrés et une phrase à répéter.')}</div>
       </a>
-      <a class="card daily" href="#/listen" style="text-decoration:none">
+      <a class="card daily tone-apricot" href="#/listen" style="text-decoration:none">
         <span class="eyebrow">${t('Écran verrouillé')}</span>
         <div class="h2" style="margin-top:6px">${icons.headphones} ${t('Mode écoute')}</div>
         <div class="small muted">${t('Le dialogue et le vocabulaire de la semaine, comme un podcast, pour les trajets.')}</div>
@@ -71,19 +71,19 @@ export function render(el) {
     </div>
 
     <div class="grid four section" style="margin-top:16px">
-      <a class="card stat" href="#/vocab" style="text-decoration:none"><div class="num">${total}</div><div class="label">${t('Mots appris')}</div></a>
-      <a class="card stat" href="#/review" style="text-decoration:none"><div class="num">${due}</div><div class="label">${t('Mots à réviser')}</div></a>
-      <div class="card stat"><div class="num">${st.mastered}</div><div class="label">${t('Mots maîtrisés')}</div></div>
-      <div class="card stat"><div class="num">${doneCount}</div><div class="label">${t('Séances terminées')}</div></div>
+      <a class="card stat tone-sky" href="#/vocab" style="text-decoration:none"><div class="num">${total}</div><div class="label">${t('Mots appris')}</div></a>
+      <a class="card stat tone-coral" href="#/review" style="text-decoration:none"><div class="num">${due}</div><div class="label">${t('Mots à réviser')}</div></a>
+      <div class="card stat tone-teal"><div class="num">${st.mastered}</div><div class="label">${t('Mots maîtrisés')}</div></div>
+      <div class="card stat tone-apricot"><div class="num">${doneCount}</div><div class="label">${t('Séances terminées')}</div></div>
     </div>
 
     <div class="grid two section" style="margin-top:16px">
-      <div class="card">
+      <div class="card tone-sky">
         <div class="row between"><div class="eyebrow">${t('Mon évolution')}</div><a class="small muted" href="#/progress">${t('Voir tout')}</a></div>
         <div class="chart" style="margin-top:16px">${total ? lineChart(growthSeries(8), { height: 130 }) : `<div class="empty small" style="padding:24px 0">${t('Ton évolution apparaîtra ici après ta première séance.')}</div>`}</div>
         ${total ? `<div class="legend" style="margin-top:8px"><span><i style="background:var(--ink)"></i>${t('Mots découverts')}</span><span><i style="background:var(--taupe)"></i>${t('Vocabulaire actif')}</span></div>` : ''}
       </div>
-      <div class="card stack" style="justify-content:space-between">
+      <div class="card stack tone-teal" style="justify-content:space-between">
         <div class="eyebrow">${t('Phrase du jour')}</div>
         <div>
           <p class="quote">“${esc(quote[0])}”</p>
@@ -93,7 +93,7 @@ export function render(el) {
       </div>
     </div>
 
-    <form class="card section" data-hdis style="margin-top:16px">
+    <form class="card section tone-apricot" data-hdis style="margin-top:16px">
       <div class="eyebrow">How do I say this in English?</div>
       <div class="search-row" style="margin-top:12px">
         <input type="text" name="q" placeholder="${t('Ex. : Je n’ai pas vraiment envie de sortir ce soir')}" autocomplete="off">

@@ -9,10 +9,14 @@ html[data-theme="color"] {
   --grey: #5F6672;
   --taupe: #1F6FEB;
   --known: #E8590C;
-  --violet: #1F6FEB; --violet-d: #1652B8; /* bleu principal (ancien violet) */
+  --violet: #1F6FEB; --violet-d: #1652B8; --violet-2: #4A9AFF; --violet-l: var(--violet-l); --violet-b: var(--violet-b); /* couleur d'accent de la partie en cours (bleu par défaut) */
+  --teal: #3FB1A6;   --teal-d: #2A8A80;   --teal-2: #6FD0C6;   --teal-l: #E4F5F2;   --teal-b: #B5E3DD;   --teal-bg: #F1FAF8;
+  --coral: #E8646B;  --coral-d: #C34950;  --coral-2: #F58E92;  --coral-l: #FDE9E9;  --coral-b: #F7C3C5;  --coral-bg: #FFF5F4;
+  --apricot: #F0974C; --apricot-d: #CB7330; --apricot-2: #F8B77D; --apricot-l: #FEEFDF; --apricot-b: #F8D2AE; --apricot-bg: #FFF7EF;
+  --sky: #1F6FEB;    --sky-d: #1652B8;    --sky-2: #4A9AFF;    --sky-l: #EEF5FF;    --sky-b: #C9DDFF;    --sky-bg: #F3F7FD;
   --green: #22C55E;  --green-d: #15993F;
   --red: #FF5A5F;    --red-d: #D93A40;
-  --orange: #FF9F1C; --orange-d: #D9800A;
+  --orange: #F0974C; --orange-d: #CB7330;
   --blue: #0EA5E9;   --blue-d: #0B84BA;
   --yellow: #FFD23F;
   --pink: #FF6FB5;
@@ -42,18 +46,13 @@ html[data-theme="color"] .mic.rec, html[data-theme="color"] .btn.recording { bac
 
 /* Cartes */
 html[data-theme="color"] .card { border: 2px solid var(--beige); box-shadow: 0 6px 0 var(--beige); }
-html[data-theme="color"] .main-card { background: linear-gradient(135deg, #1F6FEB, #4A9AFF); color: #fff; border-color: transparent; box-shadow: 0 6px 0 var(--violet-d); }
+html[data-theme="color"] .main-card { background: linear-gradient(135deg, var(--violet), var(--violet-2)); color: #fff; border-color: transparent; box-shadow: 0 6px 0 var(--violet-d); }
 html[data-theme="color"] .main-card .eyebrow, html[data-theme="color"] .main-card .muted { color: rgba(255,255,255,.85); }
 html[data-theme="color"] .main-card .tag { color: #fff; border-color: rgba(255,255,255,.5); }
 html[data-theme="color"] .main-card .btn { background: #fff; color: var(--violet); border-color: #fff; box-shadow: 0 4px 0 rgba(0,0,0,.18); }
 html[data-theme="color"] .main-card .btn.ghost { background: transparent; color: #fff; border-color: rgba(255,255,255,.6); box-shadow: none; }
 html[data-theme="color"] .card.daily { border-color: #FFE2B3; box-shadow: 0 6px 0 #FFE2B3; }
-html[data-theme="color"] .card.daily .h2 svg { color: var(--orange); }
 html[data-theme="color"] .card.daily.done { background: #E9FBEF; border-color: #BDEFCD; box-shadow: 0 6px 0 #BDEFCD; }
-html[data-theme="color"] .grid.four .stat:nth-child(1) .num { color: var(--blue); }
-html[data-theme="color"] .grid.four .stat:nth-child(2) .num { color: var(--orange); }
-html[data-theme="color"] .grid.four .stat:nth-child(3) .num { color: var(--green); }
-html[data-theme="color"] .grid.four .stat:nth-child(4) .num { color: var(--violet); }
 
 /* Progression */
 html[data-theme="color"] .progress { height: 12px; border-radius: 99px; background: var(--beige); }
@@ -63,24 +62,12 @@ html[data-theme="color"] .timer i { background: var(--orange); }
 
 /* Navigation */
 html[data-theme="color"] .nav a { font-weight: 600; border-radius: 14px; }
-html[data-theme="color"] .nav a.active { background: #E8F1FF; color: var(--violet); box-shadow: 0 0 0 2px #C9DDFF; }
-html[data-theme="color"] .nav a:nth-child(1) svg { color: var(--violet); }
-html[data-theme="color"] .nav a:nth-child(2) svg { color: var(--blue); }
-html[data-theme="color"] .nav a:nth-child(3) svg { color: var(--green); }
-html[data-theme="color"] .nav a:nth-child(4) svg { color: var(--orange); }
-html[data-theme="color"] .nav a:nth-child(5) svg { color: var(--red); }
-html[data-theme="color"] .nav a:nth-child(6) svg { color: var(--pink); }
+html[data-theme="color"] .nav a.active { background: var(--violet-l); color: var(--violet); box-shadow: 0 0 0 2px var(--violet-b); }
 html[data-theme="color"] .tabbar a.active { color: var(--violet); }
 html[data-theme="color"] .tabbar a.active svg { color: var(--violet); }
 
 /* Séances par type */
 html[data-theme="color"] .session-tile { border: 2px solid var(--beige); border-radius: 18px; background: #fff; box-shadow: 0 5px 0 var(--beige); }
-html[data-theme="color"] .session-tile.kind-discover { border-color: #BFD6FF; box-shadow: 0 5px 0 #BFD6FF; }
-html[data-theme="color"] .session-tile.kind-discover .kind { color: var(--blue); }
-html[data-theme="color"] .session-tile.kind-remember { border-color: #C9DDFF; box-shadow: 0 5px 0 #C9DDFF; }
-html[data-theme="color"] .session-tile.kind-remember .kind { color: var(--violet); }
-html[data-theme="color"] .session-tile.kind-speak { border-color: #FFD9A8; box-shadow: 0 5px 0 #FFD9A8; }
-html[data-theme="color"] .session-tile.kind-speak .kind { color: var(--orange); }
 html[data-theme="color"] .session-tile.next { background: #FFF8E6; border-color: var(--orange); box-shadow: 0 5px 0 var(--orange-d); }
 html[data-theme="color"] .session-tile.done { background: #EFFCF3; border-color: #BDEFCD; box-shadow: 0 5px 0 #BDEFCD; }
 html[data-theme="color"] .session-tile.done .meta { color: var(--green-d); }
@@ -119,7 +106,7 @@ html[data-theme="color"] .st-mastered { background: var(--green); }
 html[data-theme="color"] .status-dot { width: 10px; height: 10px; }
 
 /* Étiquettes, puces */
-html[data-theme="color"] .tag { border-width: 2px; font-weight: 700; color: var(--violet); border-color: #C9DDFF; background: #EEF5FF; }
+html[data-theme="color"] .tag { border-width: 2px; font-weight: 700; color: var(--violet); border-color: var(--violet-b); background: var(--violet-l); }
 html[data-theme="color"] .tag.dark { background: var(--green); border-color: var(--green); color: #fff; }
 html[data-theme="color"] .chip { border-width: 2px; font-weight: 600; }
 html[data-theme="color"] .chip.on, html[data-theme="color"] .chip[aria-pressed="true"], html[data-theme="color"] .speed button.on, html[data-theme="color"] .segmented button.on, html[data-theme="color"] .daypick button.on { background: var(--violet); border-color: var(--violet); color: #fff; }
@@ -148,7 +135,7 @@ html[data-theme="color"] .topbar, html[data-theme="color"] .tabbar, html[data-th
 html[data-theme="color"] .sidebar { background: #fff; }
 
 /* Suivi mot à mot */
-html[data-theme="color"] .chatlog .line.current .en .said { color: #1F6FEB; }
+html[data-theme="color"] .chatlog .line.current .en .said { color: var(--violet); }
 html[data-theme="color"] .chatlog .line.current .en .saying { background: #FFD43B; color: #1F2937; box-shadow: 0 0 0 2px #FFD43B; }
 html[data-theme="color"] .chatlog .line.right.current .en .said { color: #FFE08A; }
 
@@ -168,4 +155,51 @@ html[data-theme="color"] .correction.ok .verdict { color: #16A34A; }
 html[data-theme="color"] .correction.ko { border-color: #FF9F1C; background: #FFF7ED; }
 html[data-theme="color"] .gerr { color: #FF5A5F; text-decoration-color: #FF5A5F; font-weight: 600; }
 html[data-theme="color"] .corr-fix { background: #DCFCE7; color: #166534; }
-html[data-theme="color"] .corr-cat { color: #1F6FEB; font-weight: 700; }
+html[data-theme="color"] .corr-cat { color: var(--violet); font-weight: 700; }
+
+/* ---------- Une couleur par partie (couleurs choisies par Kenza) ----------
+   Découvrir / dialogues : turquoise · Révisions : corail · Expression orale : abricot · Vocabulaire, progression : bleu */
+html[data-theme="color"][data-section="discover"] { --violet: var(--teal); --violet-d: var(--teal-d); --violet-2: var(--teal-2); --violet-l: var(--teal-l); --violet-b: var(--teal-b); --ivory: var(--teal-bg); }
+html[data-theme="color"][data-section="review"] { --violet: var(--coral); --violet-d: var(--coral-d); --violet-2: var(--coral-2); --violet-l: var(--coral-l); --violet-b: var(--coral-b); --ivory: var(--coral-bg); }
+html[data-theme="color"][data-section="speak"] { --violet: var(--apricot); --violet-d: var(--apricot-d); --violet-2: var(--apricot-2); --violet-l: var(--apricot-l); --violet-b: var(--apricot-b); --ivory: var(--apricot-bg); }
+html[data-theme="color"][data-section="vocab"] { --violet: var(--sky); --violet-d: var(--sky-d); --violet-2: var(--sky-2); --violet-l: var(--sky-l); --violet-b: var(--sky-b); --ivory: var(--sky-bg); }
+html[data-theme="color"][data-section="program"] { --violet: var(--teal); --violet-d: var(--teal-d); --violet-2: var(--teal-2); --violet-l: var(--teal-l); --violet-b: var(--teal-b); --ivory: var(--teal-bg); }
+html[data-theme="color"][data-section="progress"] { --violet: var(--sky); --violet-d: var(--sky-d); --violet-2: var(--sky-2); --violet-l: var(--sky-l); --violet-b: var(--sky-b); --ivory: var(--sky-bg); }
+html[data-theme="color"][data-section="settings"] { --violet: var(--sky); --violet-d: var(--sky-d); --violet-2: var(--sky-2); --violet-l: var(--sky-l); --violet-b: var(--sky-b); --ivory: var(--sky-bg); }
+html[data-theme="color"] .tone-teal { --violet: var(--teal); --violet-d: var(--teal-d); --violet-2: var(--teal-2); --violet-l: var(--teal-l); --violet-b: var(--teal-b); }
+html[data-theme="color"] .card.tone-teal:not(.main-card) { background: var(--teal-l); border: 2px solid var(--teal-b); box-shadow: 0 5px 0 var(--teal-b); }
+html[data-theme="color"] .card.tone-teal:not(.main-card) .eyebrow, html[data-theme="color"] .card.tone-teal .num, html[data-theme="color"] .card.tone-teal .h2, html[data-theme="color"] .card.tone-teal .h2 svg { color: var(--teal-d); }
+html[data-theme="color"] .tone-coral { --violet: var(--coral); --violet-d: var(--coral-d); --violet-2: var(--coral-2); --violet-l: var(--coral-l); --violet-b: var(--coral-b); }
+html[data-theme="color"] .card.tone-coral:not(.main-card) { background: var(--coral-l); border: 2px solid var(--coral-b); box-shadow: 0 5px 0 var(--coral-b); }
+html[data-theme="color"] .card.tone-coral:not(.main-card) .eyebrow, html[data-theme="color"] .card.tone-coral .num, html[data-theme="color"] .card.tone-coral .h2, html[data-theme="color"] .card.tone-coral .h2 svg { color: var(--coral-d); }
+html[data-theme="color"] .tone-apricot { --violet: var(--apricot); --violet-d: var(--apricot-d); --violet-2: var(--apricot-2); --violet-l: var(--apricot-l); --violet-b: var(--apricot-b); }
+html[data-theme="color"] .card.tone-apricot:not(.main-card) { background: var(--apricot-l); border: 2px solid var(--apricot-b); box-shadow: 0 5px 0 var(--apricot-b); }
+html[data-theme="color"] .card.tone-apricot:not(.main-card) .eyebrow, html[data-theme="color"] .card.tone-apricot .num, html[data-theme="color"] .card.tone-apricot .h2, html[data-theme="color"] .card.tone-apricot .h2 svg { color: var(--apricot-d); }
+html[data-theme="color"] .tone-sky { --violet: var(--sky); --violet-d: var(--sky-d); --violet-2: var(--sky-2); --violet-l: var(--sky-l); --violet-b: var(--sky-b); }
+html[data-theme="color"] .card.tone-sky:not(.main-card) { background: var(--sky-l); border: 2px solid var(--sky-b); box-shadow: 0 5px 0 var(--sky-b); }
+html[data-theme="color"] .card.tone-sky:not(.main-card) .eyebrow, html[data-theme="color"] .card.tone-sky .num, html[data-theme="color"] .card.tone-sky .h2, html[data-theme="color"] .card.tone-sky .h2 svg { color: var(--sky-d); }
+html[data-theme="color"] body { transition: background-color .3s; }
+html[data-theme="color"] .session-tile.kind-discover { border-color: var(--teal-b); box-shadow: 0 5px 0 var(--teal-b); background: var(--teal-l); }
+html[data-theme="color"] .session-tile.kind-discover .kind { color: var(--teal-d); }
+html[data-theme="color"] .session-tile.kind-remember { border-color: var(--coral-b); box-shadow: 0 5px 0 var(--coral-b); background: var(--coral-l); }
+html[data-theme="color"] .session-tile.kind-remember .kind { color: var(--coral-d); }
+html[data-theme="color"] .session-tile.kind-speak { border-color: var(--apricot-b); box-shadow: 0 5px 0 var(--apricot-b); background: var(--apricot-l); }
+html[data-theme="color"] .session-tile.kind-speak .kind { color: var(--apricot-d); }
+html[data-theme="color"] .session-tile.next { box-shadow: 0 0 0 3px var(--ink), 0 5px 0 var(--ink); }
+/* Menu : chaque entrée garde la couleur de sa partie */
+html[data-theme="color"] [data-nav="home"] svg { color: var(--sky); }
+html[data-theme="color"] [data-nav="program"] svg { color: var(--teal); }
+html[data-theme="color"] [data-nav="vocab"] svg { color: var(--sky); }
+html[data-theme="color"] [data-nav="review"] svg { color: var(--coral); }
+html[data-theme="color"] [data-nav="speak"] svg { color: var(--apricot); }
+html[data-theme="color"] [data-nav="progress"] svg, html[data-theme="color"] [data-nav="settings"] svg { color: var(--sky); }
+html[data-theme="color"] .main-card .eyebrow { color: rgba(255,255,255,.9); }
+/* Pages à plusieurs blocs : chaque bloc a sa couleur */
+html[data-theme="color"] .page .grid > .card.tone-auto:nth-child(4n+1) { --c: var(--teal); --cd: var(--teal-d); --cl: var(--teal-l); --cb: var(--teal-b); }
+html[data-theme="color"] .page .grid > .card.tone-auto:nth-child(4n+2) { --c: var(--coral); --cd: var(--coral-d); --cl: var(--coral-l); --cb: var(--coral-b); }
+html[data-theme="color"] .page .grid > .card.tone-auto:nth-child(4n+3) { --c: var(--apricot); --cd: var(--apricot-d); --cl: var(--apricot-l); --cb: var(--apricot-b); }
+html[data-theme="color"] .page .grid > .card.tone-auto:nth-child(4n+4) { --c: var(--sky); --cd: var(--sky-d); --cl: var(--sky-l); --cb: var(--sky-b); }
+html[data-theme="color"] .card.tone-auto { --violet: var(--c); --violet-d: var(--cd); --violet-l: var(--cl); --violet-b: var(--cb); background: var(--cl); border: 2px solid var(--cb); box-shadow: 0 5px 0 var(--cb); }
+html[data-theme="color"] .card.tone-auto svg, html[data-theme="color"] .card.tone-auto .eyebrow { color: var(--cd); }
+html[data-theme="color"] .card.tone-auto > svg { width: 26px; height: 26px; flex: none; }
+html[data-theme="color"] .card.tone-auto .num { color: var(--cd); }

@@ -60,7 +60,7 @@ export function render(el, params) {
     <h1>${t('Expression orale')}</h1>
     <p class="lead">${t('Exprime tes propres idées, entraîne ta prononciation et réutilise tes mots dans des situations nouvelles.')}</p>
 
-    <form class="card section" data-search style="margin-top:32px">
+    <form class="card section tone-apricot" data-search style="margin-top:32px">
       <div class="eyebrow">How do I say this in English?</div>
       <div class="search-row" style="margin-top:12px">
         <input type="text" name="q" value="${esc(initialQ)}" placeholder="${t('Écris une idée en français…')}" autocomplete="off">
@@ -74,12 +74,12 @@ export function render(el, params) {
       <div class="section-head"><div><div class="eyebrow">${t('Pratique libre')}</div><div class="h2">${t('S’entraîner à parler')}</div></div></div>
       ${!sttSupported ? `<div class="notice" style="margin-bottom:16px">${t('La dictée vocale n’est pas disponible sur ce navigateur (elle fonctionne dans Chrome, Edge et Safari). Tu peux écrire tes réponses, puis les lire à voix haute.')}</div>` : ''}
       <div class="grid two">
-        <button class="card stack" data-practice="questions" style="text-align:left;cursor:pointer">${icons.chat}<div class="h2" style="font-size:22px">${t('Questions du jour')}</div><div class="small muted">${t('Réponds à voix haute à des questions sur ta vie.')}</div></button>
-        <button class="card stack" data-practice="quick" style="text-align:left;cursor:pointer">${icons.translate}<div class="h2" style="font-size:22px">${t('Traduction spontanée')}</div><div class="small muted">${t('Dis la phrase en anglais sans réfléchir trop longtemps.')}</div></button>
-        <a class="card stack" href="#/listen" style="text-decoration:none">${icons.headphones}<div class="h2" style="font-size:22px">${t('Mode écoute')}</div><div class="small muted">${t('La semaine en audio, écran verrouillé, pour les trajets.')}</div></a>
-        <button class="card stack" data-practice="timed" style="text-align:left;cursor:pointer">${icons.clock}<div class="h2" style="font-size:22px">${t('Réflexes chronométrés')}</div><div class="small muted">${t('Une phrase en français, quelques secondes pour la dire en anglais.')}</div></button>
-        <button class="card stack" data-practice="shadow" style="text-align:left;cursor:pointer">${icons.sound}<div class="h2" style="font-size:22px">${t('Shadowing')}</div><div class="small muted">${t('Écoute, répète, enregistre-toi et compare ta voix avec le modèle.')}</div></button>
-        <button class="card stack" data-practice="use" style="text-align:left;cursor:pointer" ${state.words.size ? '' : 'disabled'}>${icons.sparkle}<div class="h2" style="font-size:22px">${t('Mes mots en action')}</div><div class="small muted">${t('Fais des phrases avec tes mots les plus fragiles.')}</div></button>
+        <button class="card stack tone-auto" data-practice="questions" style="text-align:left;cursor:pointer">${icons.chat}<div class="h2" style="font-size:22px">${t('Questions du jour')}</div><div class="small muted">${t('Réponds à voix haute à des questions sur ta vie.')}</div></button>
+        <button class="card stack tone-auto" data-practice="quick" style="text-align:left;cursor:pointer">${icons.translate}<div class="h2" style="font-size:22px">${t('Traduction spontanée')}</div><div class="small muted">${t('Dis la phrase en anglais sans réfléchir trop longtemps.')}</div></button>
+        <a class="card stack tone-auto" href="#/listen" style="text-decoration:none">${icons.headphones}<div class="h2" style="font-size:22px">${t('Mode écoute')}</div><div class="small muted">${t('La semaine en audio, écran verrouillé, pour les trajets.')}</div></a>
+        <button class="card stack tone-auto" data-practice="timed" style="text-align:left;cursor:pointer">${icons.clock}<div class="h2" style="font-size:22px">${t('Réflexes chronométrés')}</div><div class="small muted">${t('Une phrase en français, quelques secondes pour la dire en anglais.')}</div></button>
+        <button class="card stack tone-auto" data-practice="shadow" style="text-align:left;cursor:pointer">${icons.sound}<div class="h2" style="font-size:22px">${t('Shadowing')}</div><div class="small muted">${t('Écoute, répète, enregistre-toi et compare ta voix avec le modèle.')}</div></button>
+        <button class="card stack tone-auto" data-practice="use" style="text-align:left;cursor:pointer" ${state.words.size ? '' : 'disabled'}>${icons.sparkle}<div class="h2" style="font-size:22px">${t('Mes mots en action')}</div><div class="small muted">${t('Fais des phrases avec tes mots les plus fragiles.')}</div></button>
       </div>
     </div>
 
