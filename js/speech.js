@@ -190,7 +190,8 @@ function utter(text, gender, rate, resolve) {
 export async function speak(text, { gender = 'f', rate, device = false } = {}) {
   if (!text) return false;
   if (!device && state.settings.voiceSource !== 'device' && audioEl) {
-    await manifestReady;
+    // Sur iPhone, la voix de l'appareil doit démarrer pendant le geste : pas d'attente si la liste des sons est déjà chargée.
+    if (!manifest) await manifestReady;
     const url = clipFor(text, gender);
     if (url) {
       if (ttsSupported && (synth.speaking || synth.pending)) synth.cancel();
