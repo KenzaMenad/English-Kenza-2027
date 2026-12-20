@@ -813,4 +813,7 @@ export const EN = {
   "{n} date(s) notée(s)": "{n} date(s) logged",
   "Règles, ovulation et fenêtre fertile, calculées automatiquement.": "Period, ovulation and fertile window, calculated automatically.",
   "Voir mes pages": "See my pages",
+  "Chaque semaine, quatre séances : deux dialogues pour découvrir les mots en situation, puis les mémoriser activement et les utiliser à l’oral. Les mots appris reviennent ensuite dans les nouvelles séances.": "Every week, four sessions: two dialogues to discover words in context, then active memorization and speaking practice. The words you learn come back in later sessions.",
+  "Un deuxième dialogue sur le même thème, avec de nouveaux mots": "A second dialogue on the same theme, with new words",
+  "Découvrir 2": "Discover 2",
 };

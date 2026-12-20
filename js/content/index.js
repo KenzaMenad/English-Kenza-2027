@@ -9,11 +9,17 @@ import week7 from './week7.js';
 import week8 from './week8.js';
 import { state, wordId } from '../store.js';
 import { EXAMPLES } from './examples.js';
+import { DIALOGUES2 } from './dialogues2.js';
 
-export const BUILTIN_WEEKS = [week1, week2, week3, week4, week5, week6, week7, week8];
+export const BUILTIN_WEEKS = [week1, week2, week3, week4, week5, week6, week7, week8].map(w => DIALOGUES2[w.week] && !w.discover2 ? { ...w, discover2: DIALOGUES2[w.week] } : w);
+// Séances d'une semaine, dans l'ordre (le 2e dialogue n'existe que si la semaine en a un).
+export const kindsOf = w => ['discover', 'discover2', 'remember', 'speak'].filter(k => w[k]);
+// Tous les dialogues d'une semaine.
+export const dialoguesOf = w => [w.discover, w.discover2].filter(Boolean);
 
 export const KINDS = {
   discover: { label: 'Discover', fr: 'Découvrir', day: 1, desc: 'Un dialogue en situation et 10 à 15 mots utiles' },
+  discover2: { label: 'Discover 2', fr: 'Découvrir 2', day: 2, desc: 'Un deuxième dialogue sur le même thème, avec de nouveaux mots' },
   remember: { label: 'Remember', fr: 'Mémoriser', day: 2, desc: 'Rappel actif : retrouver les mots sans aide' },
   speak: { label: 'Speak', fr: 'Parler', day: 3, desc: 'Construire des phrases et répondre à voix haute' },
 };
@@ -27,10 +33,9 @@ export function allWeeks() {
 export function allSessions() {
   const out = [];
   allWeeks().forEach(w => {
-    ['discover', 'remember', 'speak'].forEach(kind => {
+    kindsOf(w).forEach(kind => {
       const s = w[kind];
-      if (!s) return;
-      out.push({ id: s.id, kind, week: w.week, weekObj: w, title: kind === 'discover' ? s.title : `${KINDS[kind].label} · ${w.theme}`, data: s });
+      out.push({ id: s.id, kind, week: w.week, weekObj: w, title: kind.startsWith('discover') ? s.title : `${KINDS[kind].label} · ${w.theme}`, data: s });
     });
   });
   return out;
@@ -38,7 +43,7 @@ export function allSessions() {
 
 // Phrases pour les réflexes chronométrés et le shadowing, tirées des semaines données.
 export function linePool(weeks, maxWords = 14) {
-  return weeks.flatMap(w => w.discover.lines.filter(l => l.en.split(' ').length <= maxWords).map(l => ({ en: l.en, fr: l.fr, gender: (w.discover.speakers[l.s] || {}).gender || 'f' })));
+  return weeks.flatMap(w => dialoguesOf(w).flatMap(d => d.lines.filter(l => l.en.split(' ').length <= maxWords).map(l => ({ en: l.en, fr: l.fr, gender: (d.speakers[l.s] || {}).gender || 'f' }))));
 }
 export function timedPool(weeks) {
   const quick = weeks.flatMap(w => [...(w.speak?.quick || []), ...(w.remember?.translate || [])].map(q => ({ en: [].concat(q.en)[0], fr: q.fr, gender: 'f' })));
@@ -47,16 +52,24 @@ export function timedPool(weeks) {
 export function timedItems(weeks, n) { return sample(timedPool(weeks), n).map(x => ({ kind: 'timed', ...x })); }
 export function shadowItems(weeks, n) { return sample(linePool(weeks, 16), n).map(x => ({ kind: 'shadow', ...x })); }
 
+// Numéro du jour d'une séance dans sa semaine (1, 2, 3…).
+export const dayOf = s => kindsOf(s.weekObj).indexOf(s.kind) + 1;
+
 export function sessionById(id) { return allSessions().find(s => s.id === id); }
 
+// Prochaine séance : la première non faite APRÈS la dernière séance terminée
+// (un dialogue ajouté dans une semaine déjà passée ne fait pas revenir en arrière ; il reste disponible dans Mon programme).
 export function nextSession() {
-  return allSessions().find(s => !state.progress.completed[s.id]) || null;
+  const all = allSessions();
+  let last = -1;
+  all.forEach((s, i) => { if (state.progress.completed[s.id]) last = i; });
+  return all.find((s, i) => i > last && !state.progress.completed[s.id]) || all.find(s => !state.progress.completed[s.id]) || null;
 }
 
 // Vocabulaire d'une semaine (pour les séances Remember / Speak)
 export function weekVocab(week) {
   const w = allWeeks().find(x => x.week === week);
-  return w ? w.discover.vocab.map(v => ({ ...v, theme: w.theme })) : [];
+  return w ? dialoguesOf(w).flatMap(d => d.vocab).map(v => ({ ...v, theme: w.theme })) : [];
 }
 
 // Semaine en cours du programme (celle de la prochaine séance, sinon la dernière).
@@ -73,7 +86,7 @@ export function weekOfWord(w) {
   const ws = allWeeks();
   if (!weekIdx || weekIdxSize !== ws.length) {
     weekIdx = new Map(); weekIdxSize = ws.length;
-    ws.forEach(x => x.discover.vocab.forEach(v => { const k = v.en.toLowerCase(); if (!weekIdx.has(k)) weekIdx.set(k, x.week); }));
+    ws.forEach(x => dialoguesOf(x).flatMap(d => d.vocab).forEach(v => { const k = v.en.toLowerCase(); if (!weekIdx.has(k)) weekIdx.set(k, x.week); }));
   }
   const hit = weekIdx.get((w.en || '').toLowerCase());
   if (hit) return hit;
@@ -87,7 +100,7 @@ export function weekOfWord(w) {
 export function lookupContent(term) {
   const t = term.toLowerCase().replace(/[’]/g, "'");
   for (const w of allWeeks()) {
-    for (const v of w.discover.vocab) {
+    for (const v of dialoguesOf(w).flatMap(d => d.vocab)) {
       const base = v.en.toLowerCase().replace(/[…?!.()]/g, '').trim();
       if (base === t || base.split(' ')[0] === t) return { ...v, ex: (v.ex || '').replace(/\[|\]/g, ''), theme: w.theme };
     }
@@ -143,7 +156,7 @@ const stripBr = s => String(s || '').replace(/\[|\]/g, '');
 let exIndex = null;
 function buildExIndex() {
   exIndex = new Map();
-  for (const w of allWeeks()) for (const v of w.discover.vocab) {
+  for (const w of allWeeks()) for (const v of dialoguesOf(w).flatMap(d => d.vocab)) {
     const e = EXAMPLES[v.en];
     const list = [];
     if (v.ex) list.push({ en: stripBr(v.ex), fr: (e && e[0]) || v.exFr || '' });

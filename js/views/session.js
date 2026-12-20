@@ -1,5 +1,5 @@
 import { state, addWords, completeSession, saveSettings, dueWords } from '../store.js';
-import { examplesFor, sessionById, weekVocab, KINDS, nextSession, timedItems, shadowItems } from '../content/index.js';
+import { examplesFor, sessionById, weekVocab, KINDS, nextSession, timedItems, shadowItems, dayOf } from '../content/index.js';
 import { icons } from '../icons.js';
 import { esc, shuffle, sample, h } from '../util.js';
 import { t } from '../i18n.js';
@@ -18,7 +18,7 @@ const SPEEDS = [0.75, 0.85, 1.0, 1.15];
 export async function render(el, [id]) {
   const s = sessionById(id);
   if (!s) { el.innerHTML = `<div class="empty"><div class="serif">${t('Séance introuvable')}</div><a class="btn ghost" href="#/program">${t('Mon programme')}</a></div>`; return; }
-  if (s.kind === 'discover') return discover(el, s);
+  if (s.kind === 'discover' || s.kind === 'discover2') return discover(el, s);
   return practice(el, s);
 }
 
@@ -86,7 +86,7 @@ function discover(el, s) {
   function draw() {
     if (step === 0) {
       el.innerHTML = `${header()}
-        <div class="eyebrow">${t('Semaine')} ${w.week} · ${t('Jour')} 1 · Discover</div>
+        <div class="eyebrow">${t('Semaine')} ${w.week} · ${t('Jour')} ${dayOf(s)} · ${KINDS[s.kind].label}</div>
         <h1>${esc(d.title)}</h1>
         <p class="lead">${esc(t(d.situation))}</p>
         <div class="row wrap" style="margin-top:20px">${Object.values(d.speakers).map(sp => `<span class="tag">${esc(sp.name)}</span>`).join('')}<span class="tag">${d.lines.length} ${t('répliques')}</span><span class="tag">${d.vocab.length} ${t('mots et expressions')}</span></div>
@@ -428,7 +428,7 @@ function practice(el, s) {
     ? t('Objectif : retrouver les mots sans les relire. Réponds d’abord de mémoire, l’aide ne vient qu’ensuite. Les exercices ratés reviennent plus loin dans la séance.')
     : t('Objectif : utiliser les mots spontanément. Réponds à voix haute avec le micro si ton navigateur le permet, sinon écris ta réponse, puis compare avec une formulation naturelle.');
   el.innerHTML = `<div class="session-head"><a class="icon-btn" href="#/program" aria-label="${t('Quitter')}">${icons.close}</a><div class="progress"><i style="width:0%"></i></div></div>
-    <div class="eyebrow">${t('Semaine')} ${s.week} · ${t('Jour')} ${kind.day} · ${kind.label}</div>
+    <div class="eyebrow">${t('Semaine')} ${s.week} · ${t('Jour')} ${dayOf(s)} · ${kind.label}</div>
     <h1>${esc(t(s.weekObj.theme))}</h1>
     <p class="lead">${intro}</p>
     ${added ? `<div class="notice" style="margin-top:20px">${t('Les {n} mots de la séance Discover ont été ajoutés à ton dictionnaire pour cette séance.', { n: added })}</div>` : ''}

@@ -270,7 +270,7 @@ select { appearance: none; background-image: url("data:image/svg+xml,%3Csvg xmln
 /* ---------- Program ---------- */
 .week { padding: 28px; }
 .week-head { display: flex; align-items: baseline; gap: 16px; justify-content: space-between; margin-bottom: 18px; }
-.sessions { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
+.sessions { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 10px; }
 .session-tile { border: var(--line); border-radius: 12px; padding: 18px; text-decoration: none; display: flex; flex-direction: column; gap: 6px; background: var(--ivory); transition: border-color .2s, background .2s; min-height: 120px; }
 .session-tile:hover { border-color: var(--taupe); background: var(--white); }
 .session-tile.done { background: var(--white); }

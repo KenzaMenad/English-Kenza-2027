@@ -180,8 +180,8 @@ html[data-theme="color"] .tone-sky { --violet: var(--sky); --violet-d: var(--sky
 html[data-theme="color"] .card.tone-sky:not(.main-card) { background: var(--sky-l); border: 2px solid var(--sky-b); box-shadow: 0 5px 0 var(--sky-b); }
 html[data-theme="color"] .card.tone-sky:not(.main-card) .eyebrow, html[data-theme="color"] .card.tone-sky .num, html[data-theme="color"] .card.tone-sky .h2, html[data-theme="color"] .card.tone-sky .h2 svg { color: var(--sky-d); }
 html[data-theme="color"] body { transition: background-color .3s; }
-html[data-theme="color"] .session-tile.kind-discover { border-color: var(--teal-b); box-shadow: 0 5px 0 var(--teal-b); background: var(--teal-l); }
-html[data-theme="color"] .session-tile.kind-discover .kind { color: var(--teal-d); }
+html[data-theme="color"] .session-tile.kind-discover, html[data-theme="color"] .session-tile.kind-discover2 { border-color: var(--teal-b); box-shadow: 0 5px 0 var(--teal-b); background: var(--teal-l); }
+html[data-theme="color"] .session-tile.kind-discover .kind, html[data-theme="color"] .session-tile.kind-discover2 .kind { color: var(--teal-d); }
 html[data-theme="color"] .session-tile.kind-remember { border-color: var(--coral-b); box-shadow: 0 5px 0 var(--coral-b); background: var(--coral-l); }
 html[data-theme="color"] .session-tile.kind-remember .kind { color: var(--coral-d); }
 html[data-theme="color"] .session-tile.kind-speak { border-color: var(--apricot-b); box-shadow: 0 5px 0 var(--apricot-b); background: var(--apricot-l); }

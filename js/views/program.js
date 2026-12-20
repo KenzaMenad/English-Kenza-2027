@@ -1,5 +1,5 @@
 import { state, saveSettings } from '../store.js';
-import { allWeeks, KINDS, ROADMAP, nextSession } from '../content/index.js';
+import { allWeeks, KINDS, ROADMAP, nextSession, kindsOf } from '../content/index.js';
 import { icons } from '../icons.js';
 import { esc, formatDate } from '../util.js';
 import { t, lang } from '../i18n.js';
@@ -19,7 +19,7 @@ export function render(el) {
   el.innerHTML = `
     <div class="eyebrow">${t('Programme 2027')}</div>
     <h1>${t('Mon programme')}</h1>
-    <p class="lead">${t('Chaque semaine, trois étapes : découvrir les mots en situation, les mémoriser activement, puis les utiliser à l’oral. Les mots appris reviennent ensuite dans les nouvelles séances.')}</p>
+    <p class="lead">${t('Chaque semaine, quatre séances : deux dialogues pour découvrir les mots en situation, puis les mémoriser activement et les utiliser à l’oral. Les mots appris reviennent ensuite dans les nouvelles séances.')}</p>
 
     <div class="card rhythm section" style="margin-top:32px">
       <div class="row between wrap" style="gap:12px;align-items:baseline">
@@ -33,8 +33,8 @@ export function render(el) {
       <div class="tiny muted" style="margin-top:12px">${t('Chaque jour de pratique, l’app te propose la séance suivante du programme. Le nombre d’exercices s’adapte à la durée choisie.')}</div>
     </div>
 
-    <div class="grid three section" style="margin-top:32px">
-      ${['discover', 'remember', 'speak'].map((k, i) => `<div class="card soft">
+    <div class="grid two section" style="margin-top:32px">
+      ${['discover', 'discover2', 'remember', 'speak'].map((k, i) => `<div class="card soft">
         <div class="eyebrow">${t('Jour')} ${i + 1}${dayLabel(i) ? ' · ' + esc(dayLabel(i)) : ''}</div>
         <div class="h2" style="margin-top:6px">${KINDS[k].label}</div>
         <div class="small muted">${esc(t(KINDS[k].desc))}</div>
@@ -43,20 +43,21 @@ export function render(el) {
 
     <div class="section stack">
       ${weeks.map(w => {
-        const done = ['discover', 'remember', 'speak'].filter(k => state.progress.completed[w[k].id]).length;
+        const ks = kindsOf(w);
+        const done = ks.filter(k => state.progress.completed[w[k].id]).length;
         return `<div class="card week">
           <div class="week-head">
             <div><div class="eyebrow">${t('Semaine')} ${w.week} · ${esc(w.level || '')}</div><div class="h2" style="margin-top:4px">${esc(t(w.theme))}</div><div class="small muted">${esc(t(w.focus || ''))}</div></div>
-            <span class="tag ${done === 3 ? 'dark' : ''}">${done}/3</span>
+            <span class="tag ${done === ks.length ? 'dark' : ''}">${done}/${ks.length}</span>
           </div>
           <div class="sessions">
-            ${['discover', 'remember', 'speak'].map((k, i) => {
+            ${ks.map((k, i) => {
               const s = w[k];
               const c = state.progress.completed[s.id];
               const isNext = next && next.id === s.id;
               return `<a class="session-tile kind-${k} ${c ? 'done' : ''} ${isNext ? 'next' : ''}" href="#/session/${s.id}">
                 <span class="kind">${t('Jour')} ${i + 1} · ${KINDS[k].label}</span>
-                <span class="name">${esc(k === 'discover' ? s.title : KINDS[k].fr ? t(KINDS[k].fr) + (lang() === 'en' ? ': ' : ' : ') + t(w.theme).toLowerCase() : t(w.theme))}</span>
+                <span class="name">${esc(k.startsWith('discover') ? s.title : KINDS[k].fr ? t(KINDS[k].fr) + (lang() === 'en' ? ': ' : ' : ') + t(w.theme).toLowerCase() : t(w.theme))}</span>
                 <span class="meta">${c ? `${icons.check} ${t('Terminée le')} ${formatDate(c.date, lang())}` : isNext ? `${icons.arrow} ${t('Prochaine séance')}` : `${state.settings.duration} min`}</span>
               </a>`;
             }).join('')}

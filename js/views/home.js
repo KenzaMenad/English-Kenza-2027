@@ -1,5 +1,5 @@
 import { state, dueWords, wordsByStatus } from '../store.js';
-import { nextSession, KINDS, QUOTES } from '../content/index.js';
+import { nextSession, KINDS, QUOTES, dayOf } from '../content/index.js';
 import { nextSessionDate, relativeDay, sessionsThisWeek } from '../schedule.js';
 import { icons } from '../icons.js';
 import { esc } from '../util.js';
@@ -31,15 +31,15 @@ export function render(el) {
     <p class="lead">${next ? t('Ta prochaine séance est prête. Une vingtaine de minutes suffisent.') : t('Tu as terminé toutes les séances disponibles. Continue avec tes révisions et l’expression orale.')}</p>
 
     <div class="hero section" style="margin-top:36px">
-      <div class="card main-card ${next ? ({ discover: 'tone-teal', remember: 'tone-coral', speak: 'tone-apricot' })[next.kind] || '' : 'tone-coral'}">
+      <div class="card main-card ${next ? ({ discover: 'tone-teal', discover2: 'tone-teal', remember: 'tone-coral', speak: 'tone-apricot' })[next.kind] || '' : 'tone-coral'}">
         <div class="row between">
           <span class="eyebrow">${t('Prochaine séance')} · ${esc(relativeDay(when))}</span>
           ${next ? `<span class="tag">${t('Semaine')} ${next.week}</span>` : ''}
         </div>
         ${next ? `
           <div>
-            <div class="serif italic muted" style="font-size:20px">${t('Jour')} ${kind.day} · ${kind.label}</div>
-            <div class="h1" style="margin:4px 0 8px">${esc(next.kind === 'discover' ? next.data.title : t(next.weekObj.theme))}</div>
+            <div class="serif italic muted" style="font-size:20px">${t('Jour')} ${dayOf(next)} · ${kind.label}</div>
+            <div class="h1" style="margin:4px 0 8px">${esc(next.kind.startsWith('discover') ? next.data.title : t(next.weekObj.theme))}</div>
             <div class="muted">${esc(t(kind.desc))} · ${state.settings.duration} min</div>
           </div>
           <div class="row wrap">
