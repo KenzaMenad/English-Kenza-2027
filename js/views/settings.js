@@ -114,11 +114,11 @@ export async function render(el) {
     st.textContent = t('Je teste la clé…');
     try {
       const { pickModel, aiCorrect } = await import('../grammar.js');
-      const m = await pickModel(true);
+      await pickModel(true);
       await aiCorrect('She go to work yesterday.');
-      st.textContent = t('Ça marche ! Correction par IA activée.') + ' ' + t('Modèle : {m}', { m });
+      st.textContent = t('Ça marche ! Correction par IA activée.') + ' ' + t('Modèle : {m}', { m: state.settings.geminiModel });
     } catch (e) {
-      st.textContent = e.message === 'key' ? t('Cette clé ne fonctionne pas. Vérifie que tu l’as copiée en entier.') : e.message === 'rate' ? t('Clé valide, mais la limite gratuite est atteinte pour l’instant. Réessaie plus tard.') : t('Impossible de joindre Google pour le moment. Vérifie ta connexion et réessaie.');
+      st.textContent = (e.message === 'key' ? t('Cette clé ne fonctionne pas. Vérifie que tu l’as copiée en entier.') : e.message === 'rate' ? t('Clé valide, mais la limite gratuite est atteinte pour l’instant. Réessaie plus tard.') : t('Impossible de joindre Google pour le moment. Vérifie ta connexion et réessaie.')) + (e.detail ? ` (${t('détail')} : ${e.detail.slice(0, 160)})` : '');
     }
   });
   el.querySelectorAll('[data-bool]').forEach(i => i.addEventListener('change', () => { saveSettings({ [i.dataset.bool]: i.checked }); toast(t('Réglage enregistré')); }));

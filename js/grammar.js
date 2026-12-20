@@ -55,29 +55,67 @@ function markedHTML(text, matches) {
 const GEM = 'https://generativelanguage.googleapis.com/v1beta';
 export const hasAI = () => !!(state.settings.geminiKey || '').trim();
 async function gemFetch(path, body) {
-  const r = await fetch(GEM + path, {
-    method: body ? 'POST' : 'GET',
-    headers: { 'x-goog-api-key': state.settings.geminiKey.trim(), ...(body ? { 'Content-Type': 'application/json' } : {}) },
-    body: body ? JSON.stringify(body) : undefined,
-  });
-  if (r.status === 429) throw new Error('rate');
-  if (r.status === 400 || r.status === 401 || r.status === 403) throw new Error('key');
-  if (!r.ok) throw new Error('http');
+  const key = state.settings.geminiKey.trim();
+  let r;
+  try {
+    r = await fetch(GEM + path, {
+      method: body ? 'POST' : 'GET',
+      headers: { 'x-goog-api-key': key, ...(body ? { 'Content-Type': 'application/json' } : {}) },
+      body: body ? JSON.stringify(body) : undefined,
+    });
+  } catch (e) {
+    const err = new Error('net'); err.detail = String(e && e.message || e); throw err;
+  }
+  if (!r.ok) {
+    let msg = '';
+    try { const j = await r.json(); msg = (j.error && (j.error.message || j.error.status)) || ''; } catch (e) { /* */ }
+    const err = new Error(r.status === 429 ? 'rate' : (r.status === 401 || r.status === 403 || (r.status === 400 && /key/i.test(msg))) ? 'key' : 'http');
+    err.status = r.status; err.detail = `${r.status} ${msg}`.trim();
+    throw err;
+  }
   return r.json();
 }
 // Choisit automatiquement le meilleur modèle « Flash » disponible pour cette clé.
-export async function pickModel(force = false) {
-  if (state.settings.geminiModel && !force) return state.settings.geminiModel;
-  const j = await gemFetch('/models?pageSize=200');
-  const ok = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
-    .map(m => m.name.replace(/^models\//, ''))
-    .filter(n => /^gemini-/.test(n) && !/(image|tts|audio|live|embedding|vision|thinking-exp|learnlm|robotics|computer)/.test(n));
+let candidates = null;
+export async function modelCandidates() {
+  if (candidates) return candidates;
+  let names = [];
+  try {
+    const j = await gemFetch('/models?pageSize=200');
+    names = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => m.name.replace(/^models\//, ''));
+  } catch (e) {
+    if (e.message === 'key' || e.message === 'net') throw e;
+  }
+  const ok = names.filter(n => /^gemini-/.test(n) && !/(image|tts|audio|live|embedding|vision|thinking-exp|learnlm|robotics|computer|native)/.test(n));
   const ver = n => parseFloat((n.match(/gemini-(\d+(?:\.\d+)?)/) || [])[1] || 0);
-  const score = n => ver(n) * 10 + (/flash/.test(n) ? 3 : 0) - (/lite/.test(n) ? 2 : 0) - (/preview|exp/.test(n) ? 1 : 0) - (/pro/.test(n) ? 4 : 0);
+  const score = n => ver(n) * 10 + (/flash/.test(n) ? 3 : 0) - (/lite/.test(n) ? 2 : 0) - (/preview|exp/.test(n) ? 1 : 0) - (/pro/.test(n) ? 4 : 0) - (/-\d{3,}$/.test(n) ? 0.5 : 0);
   ok.sort((a, b) => score(b) - score(a));
-  if (!ok.length) throw new Error('nomodel');
-  saveSettings({ geminiModel: ok[0] });
-  return ok[0];
+  // Noms stables en secours si la liste n'est pas disponible.
+  for (const n of ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite']) if (!ok.includes(n)) ok.push(n);
+  candidates = ok;
+  return ok;
+}
+export async function pickModel(force = false) {
+  if (force) { candidates = null; saveSettings({ geminiModel: '' }); }
+  return state.settings.geminiModel || (await modelCandidates())[0];
+}
+async function generate(prompt) {
+  const body = { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2, responseMimeType: 'application/json' } };
+  const list = state.settings.geminiModel ? [state.settings.geminiModel, ...(await modelCandidates()).filter(m => m !== state.settings.geminiModel)] : await modelCandidates();
+  let last = null;
+  for (const m of list.slice(0, 6)) {
+    try {
+      const j = await gemFetch(`/models/${m}:generateContent`, body);
+      if (state.settings.geminiModel !== m) saveSettings({ geminiModel: m });
+      return j;
+    } catch (e) {
+      last = e;
+      if (e.message === 'key' && e.status !== 403) throw e;
+      if (e.message === 'net') throw e;
+      // modèle indisponible pour cette clé (404, 403, quota du modèle…) : on essaie le suivant
+    }
+  }
+  throw last || new Error('nomodel');
 }
 export async function aiCorrect(text, { context = '' } = {}) {
   const key = 'ai|' + context + '|' + text.trim();
@@ -87,16 +125,11 @@ export async function aiCorrect(text, { context = '' } = {}) {
 Check the student's sentence. Look for every mistake: grammar, verb tense, word choice, prepositions, articles, word order, spelling, punctuation, and anything a native American speaker would not say.
 ${context ? `What the student wanted to say / the exercise: ${context}\n` : ''}Student's sentence: """${text.trim()}"""
 Reply ONLY with JSON: {"ok": true|false (true only if a native speaker would find it fully correct), "corrected": "the minimally corrected sentence (same meaning, keep the student's words when possible)", "natural": "how a native American would naturally say it (can be the same)", "errors": [{"wrong": "exact wrong part", "right": "fix", "why": "short explanation ${fr ? 'in French, tutoiement' : 'in English'}"}], "tip": "one short encouraging tip ${fr ? 'in French' : 'in English'}"}. A missing final period alone is not an error.`;
-  const model = await pickModel();
-  let j;
-  try {
-    j = await gemFetch(`/models/${model}:generateContent`, { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2, responseMimeType: 'application/json' } });
-  } catch (e) {
-    if (e.message === 'http' || e.message === 'key') { saveSettings({ geminiModel: '' }); }
-    throw e;
-  }
+  const j = await generate(prompt);
   const raw = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
-  const res = JSON.parse(raw.replace(/^```(?:json)?|```$/g, '').trim());
+  let res;
+  try { res = JSON.parse(raw.replace(/^```(?:json)?|```$/g, '').trim()); }
+  catch (e) { const m = raw.match(/\{[\s\S]*\}/); if (!m) { const err = new Error('http'); err.detail = 'réponse illisible'; throw err; } res = JSON.parse(m[0]); }
   res.errors = Array.isArray(res.errors) ? res.errors : [];
   cache.set(key, res);
   return res;

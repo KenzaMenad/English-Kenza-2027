@@ -584,5 +584,6 @@ export const EN = {
  "Ça marche ! Correction par IA activée.": "It works! AI correction is on.",
  "Cette clé ne fonctionne pas. Vérifie que tu l’as copiée en entier.": "This key doesn't work. Make sure you copied all of it.",
  "Clé valide, mais la limite gratuite est atteinte pour l’instant. Réessaie plus tard.": "Valid key, but the free limit is reached for now. Try again later.",
- "Impossible de joindre Google pour le moment. Vérifie ta connexion et réessaie.": "Can't reach Google right now. Check your connection and try again."
+ "Impossible de joindre Google pour le moment. Vérifie ta connexion et réessaie.": "Can't reach Google right now. Check your connection and try again.",
+ "détail": "details"
 };
