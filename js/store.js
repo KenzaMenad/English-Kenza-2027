@@ -10,6 +10,8 @@ export const DEFAULT_SETTINGS = {
   difficulty: 'normal',       // easy | normal | hard
   rate: 0.85,
   voiceSource: 'recorded',
+  geminiKey: '',               // clé gratuite Google AI Studio (correction par IA)
+  geminiModel: '',
   voiceA: '',                 // voix féminine (nom)
   voiceB: '',                 // voix masculine (nom)
   showTranslations: true,

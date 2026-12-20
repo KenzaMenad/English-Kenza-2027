@@ -4,6 +4,7 @@ import { esc, h } from './util.js';
 import { icons } from './icons.js';
 import { t } from './i18n.js';
 import { say, stop } from './speech.js';
+import { state, saveSettings } from './store.js';
 
 const API = 'https://api.languagetool.org/v2/check';
 const cache = new Map();
@@ -49,11 +50,95 @@ function markedHTML(text, matches) {
   return html + esc(text.slice(pos));
 }
 
+
+// ---------- Correction par IA (Google Gemini, clé gratuite de l'utilisatrice) ----------
+const GEM = 'https://generativelanguage.googleapis.com/v1beta';
+export const hasAI = () => !!(state.settings.geminiKey || '').trim();
+async function gemFetch(path, body) {
+  const r = await fetch(GEM + path, {
+    method: body ? 'POST' : 'GET',
+    headers: { 'x-goog-api-key': state.settings.geminiKey.trim(), ...(body ? { 'Content-Type': 'application/json' } : {}) },
+    body: body ? JSON.stringify(body) : undefined,
+  });
+  if (r.status === 429) throw new Error('rate');
+  if (r.status === 400 || r.status === 401 || r.status === 403) throw new Error('key');
+  if (!r.ok) throw new Error('http');
+  return r.json();
+}
+// Choisit automatiquement le meilleur modèle « Flash » disponible pour cette clé.
+export async function pickModel(force = false) {
+  if (state.settings.geminiModel && !force) return state.settings.geminiModel;
+  const j = await gemFetch('/models?pageSize=200');
+  const ok = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent'))
+    .map(m => m.name.replace(/^models\//, ''))
+    .filter(n => /^gemini-/.test(n) && !/(image|tts|audio|live|embedding|vision|thinking-exp|learnlm|robotics|computer)/.test(n));
+  const ver = n => parseFloat((n.match(/gemini-(\d+(?:\.\d+)?)/) || [])[1] || 0);
+  const score = n => ver(n) * 10 + (/flash/.test(n) ? 3 : 0) - (/lite/.test(n) ? 2 : 0) - (/preview|exp/.test(n) ? 1 : 0) - (/pro/.test(n) ? 4 : 0);
+  ok.sort((a, b) => score(b) - score(a));
+  if (!ok.length) throw new Error('nomodel');
+  saveSettings({ geminiModel: ok[0] });
+  return ok[0];
+}
+export async function aiCorrect(text, { context = '' } = {}) {
+  const key = 'ai|' + context + '|' + text.trim();
+  if (cache.has(key)) return cache.get(key);
+  const fr = (state.settings.lang || 'fr') !== 'en';
+  const prompt = `You are a kind but precise American English teacher. Your student is a French speaker (around B1) learning natural American English.
+Check the student's sentence. Look for every mistake: grammar, verb tense, word choice, prepositions, articles, word order, spelling, punctuation, and anything a native American speaker would not say.
+${context ? `What the student wanted to say / the exercise: ${context}\n` : ''}Student's sentence: """${text.trim()}"""
+Reply ONLY with JSON: {"ok": true|false (true only if a native speaker would find it fully correct), "corrected": "the minimally corrected sentence (same meaning, keep the student's words when possible)", "natural": "how a native American would naturally say it (can be the same)", "errors": [{"wrong": "exact wrong part", "right": "fix", "why": "short explanation ${fr ? 'in French, tutoiement' : 'in English'}"}], "tip": "one short encouraging tip ${fr ? 'in French' : 'in English'}"}. A missing final period alone is not an error.`;
+  const model = await pickModel();
+  let j;
+  try {
+    j = await gemFetch(`/models/${model}:generateContent`, { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2, responseMimeType: 'application/json' } });
+  } catch (e) {
+    if (e.message === 'http' || e.message === 'key') { saveSettings({ geminiModel: '' }); }
+    throw e;
+  }
+  const raw = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
+  const res = JSON.parse(raw.replace(/^```(?:json)?|```$/g, '').trim());
+  res.errors = Array.isArray(res.errors) ? res.errors : [];
+  cache.set(key, res);
+  return res;
+}
+function aiHTML(text, r, setText) {
+  const fixed = r.corrected || text;
+  const show = (s, label) => s ? `<div class="corr-fixed"><span class="tiny muted">${label}</span><div class="row" style="align-items:center;gap:8px"><div style="flex:1;font-size:17px">${esc(s)}</div><button class="icon-btn small" type="button" data-corr-say="${esc(s)}" aria-label="${t('Écouter')}">${icons.sound}</button></div></div>` : '';
+  if (r.ok && !r.errors.length) {
+    return `<div class="correction ok"><div class="verdict">${icons.check} ${t('Ta phrase est correcte')}</div>
+      ${r.natural && r.natural.trim() !== text.trim() ? show(r.natural, t('Un Américain dirait aussi :')) : ''}
+      ${r.tip ? `<div class="tiny muted">${esc(r.tip)}</div>` : ''}</div>`;
+  }
+  let marked = esc(text);
+  r.errors.forEach(e => { if (e.wrong && text.includes(e.wrong)) marked = marked.replace(esc(e.wrong), `<span class="gerr">${esc(e.wrong)}</span>`); });
+  return `<div class="correction ko">
+    <div class="verdict">${r.errors.length === 1 ? t('1 point à corriger') : t('{n} points à corriger', { n: Math.max(1, r.errors.length) })}</div>
+    <div class="corr-line">${marked}</div>
+    <ul class="corr-list">${r.errors.map(e => `<li>${e.wrong ? `<b>${esc(e.wrong)}</b> → ` : ''}<b class="corr-fix">${esc(e.right || '')}</b>${e.why ? `<div class="tiny muted">${esc(e.why)}</div>` : ''}</li>`).join('')}</ul>
+    ${show(fixed, t('Phrase corrigée :'))}
+    ${r.natural && r.natural.trim() !== fixed.trim() ? show(r.natural, t('Plus naturel :')) : ''}
+    ${setText && fixed !== text ? `<button class="btn small" type="button" data-corr-use>${t('Utiliser la correction')}</button>` : ''}
+    ${r.tip ? `<div class="tiny muted">${esc(r.tip)}</div>` : ''}
+  </div>`;
+}
+
 // Affiche le résultat de la correction dans `out`. setText(v) remplace le texte du champ.
-export async function showCorrection(out, text, { setText } = {}) {
+export async function showCorrection(out, text, { setText, context = '' } = {}) {
   text = String(text || '').trim();
   if (!text) { out.innerHTML = `<div class="tiny muted">${t('Écris d’abord une phrase en anglais.')}</div>`; return null; }
   out.innerHTML = `<div class="tiny muted">${t('Je vérifie ta phrase…')}</div>`;
+  let aiNote = '';
+  if (hasAI()) {
+    try {
+      const r = await aiCorrect(text, { context });
+      out.innerHTML = aiHTML(text, r, setText);
+      out.querySelectorAll('[data-corr-say]').forEach(b => b.addEventListener('click', () => { stop(); say(b.dataset.corrSay); }));
+      out.querySelector('[data-corr-use]')?.addEventListener('click', () => { setText(r.corrected); out.innerHTML = `<div class="tiny muted">${t('Correction appliquée.')}</div>`; });
+      return { matches: r.errors, fixed: r.corrected || text, ai: r };
+    } catch (e) {
+      aiNote = `<div class="tiny muted" style="margin-top:6px">${e.message === 'key' ? t('La clé Gemini ne fonctionne pas (Paramètres → Correction). Correction de base à la place :') : e.message === 'rate' ? t('Limite gratuite de l’IA atteinte pour le moment. Correction de base à la place :') : t('L’IA ne répond pas. Correction de base à la place :')}</div>`;
+    }
+  }
   let matches;
   try { matches = await checkGrammar(text); }
   catch (e) {
@@ -61,11 +146,11 @@ export async function showCorrection(out, text, { setText } = {}) {
     return null;
   }
   if (!matches.length) {
-    out.innerHTML = `<div class="correction ok"><div class="verdict">${icons.check || ''} ${t('Aucune faute trouvée')}</div><div class="tiny muted">${t('Ta phrase est grammaticalement correcte. Compare quand même avec le modèle pour le naturel.')}</div></div>`;
+    out.innerHTML = aiNote + `<div class="correction ok"><div class="verdict">${icons.check || ''} ${t('Aucune faute de grammaire trouvée')}</div><div class="tiny muted">${t('Ce correcteur de base ne voit que la grammaire. Pour une vraie correction (mots, temps, naturel), ajoute une clé IA gratuite dans Paramètres → Correction.')}</div></div>`;
     return { matches, fixed: text };
   }
   const fixed = applyFixes(text, matches);
-  out.innerHTML = `<div class="correction ko">
+  out.innerHTML = aiNote + `<div class="correction ko">
     <div class="verdict">${matches.length === 1 ? t('1 point à corriger') : t('{n} points à corriger', { n: matches.length })}</div>
     <div class="corr-line">${markedHTML(text, matches)}</div>
     <ul class="corr-list">${matches.map(m => `<li><span class="corr-cat">${esc(t(m.cat))}</span> ${m.reps.length ? `<b>${esc(text.slice(m.offset, m.offset + m.length))}</b> → <b class="corr-fix">${esc(m.reps.join(' / '))}</b>` : ''}<div class="tiny muted">${esc(m.long)}</div></li>`).join('')}</ul>
@@ -86,7 +171,7 @@ document.addEventListener('click', e => {
   const field = wrap && wrap.querySelector('.ans, input[type=text], textarea');
   const out = wrap && wrap.querySelector('.correct-out');
   if (!field || !out) return;
-  showCorrection(out, field.value, { setText: field.readOnly ? null : v => { field.value = v; field.dispatchEvent(new Event('input', { bubbles: true })); } });
+  showCorrection(out, field.value, { context: wrap.dataset.context || '', setText: field.readOnly ? null : v => { field.value = v; field.dispatchEvent(new Event('input', { bubbles: true })); } });
 });
 
 export const correctButtonHTML = () => `<button class="btn quiet small corr-btn" type="button" data-correct>${icons.check || ''} ${t('Corriger ma phrase')}</button>`;

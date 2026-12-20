@@ -291,13 +291,15 @@ R['match'] = (el, item, done) => {
 };
 
 // Réponse libre écrite ou orale, comparée à un modèle
-function openAnswer(el, { label, promptHTML, model, models, onFeedbackExtra, grades }, done) {
+function openAnswer(el, { label, promptHTML, model, models, onFeedbackExtra, grades, context }, done) {
   el.innerHTML = `<div class="prompt-label">${label}</div>${promptHTML}${answerField({ placeholder: t('Réponds en anglais…') })}
     <div class="row"><button class="btn" data-check>${t('Comparer avec le modèle')}</button><button class="btn quiet small" data-skip>${t('Voir directement')}</button></div>`;
   bindMic(el);
   const field = el.querySelector('.ans');
   setTimeout(() => field.focus(), 60);
   const all = models || [model];
+  const wrapEl = el.querySelector('.correct-wrap');
+  if (wrapEl) wrapEl.dataset.context = (context ? context + ' — ' : '') + 'Model answer: ' + all[0];
   const finish = () => {
     const given = field.value.trim();
     stop();
@@ -311,12 +313,16 @@ function openAnswer(el, { label, promptHTML, model, models, onFeedbackExtra, gra
     const verdict = res !== 'wrong' ? t('Excellent, c’est exactement ça.') : ov >= 0.6 ? t('Très proche du modèle. Compare les détails.') : given ? t('Compare ta phrase avec le modèle : plusieurs formulations peuvent être justes.') : '';
     el.appendChild(h(`<div class="stack">
       ${verdict ? `<div class="small muted">${verdict}</div>` : ''}
-      <div class="model"><div class="tiny muted" style="margin-bottom:4px">${t('Formulation naturelle')}</div>
+      <div class="model"><div class="tiny muted" style="margin-bottom:4px">${given ? t('Une autre façon juste de le dire (ce n’est pas une correction de ta phrase)') : t('Formulation naturelle')}</div>
         <div class="row between"><div style="font-size:17px">${highlightHTML(all[0])}</div><button class="icon-btn small" data-say-model>${icons.sound}</button></div>
         ${all.length > 1 ? `<div class="small muted" style="margin-top:8px">${t('Aussi possible :')} ${all.slice(1).map(esc).join(' · ')}</div>` : ''}
       </div>${usedHTML}${onFeedbackExtra ? onFeedbackExtra(given) : ''}</div>`));
     el.querySelector('[data-say-model]').addEventListener('click', () => say(all[0]));
     say(all[0]);
+    // Correction automatique de la phrase écrite (pas pour une réponse identique au modèle).
+    const out = el.querySelector('.correct-out');
+    el.querySelector('[data-correct]')?.remove();
+    if (out && given && res === 'wrong') showCorrection(out, given, { context: wrapEl?.dataset.context || '' });
     if (res !== 'wrong') { continueBtn(el, () => done({ ok: true, grade: 2, used, given })); return; }
     el.appendChild(h(`<div class="small muted">${t('Ta réponse était-elle correcte ?')}</div>`));
     gradeButtons(el, g => done({ ok: g >= 1, grade: g, used: g >= 1 ? used : [], given }), grades || [t('Non'), t('À peu près'), t('Oui'), t('Facilement')]);
@@ -328,6 +334,7 @@ function openAnswer(el, { label, promptHTML, model, models, onFeedbackExtra, gra
 R['translate'] = (el, item, done) => openAnswer(el, {
   label: item.speak ? t('Traduis spontanément, à voix haute si possible') : t('Traduis en anglais'),
   promptHTML: `<div class="prompt sentence">${esc(item.fr)}</div>${item.hint ? `<div class="small muted">${t('Pense à :')} ${esc(t(item.hint))}</div>` : ''}`,
+  context: 'Translate into English: ' + item.fr,
   models: item.en,
 }, done);
 
@@ -621,7 +628,7 @@ R['mine'] = (el, item, done) => {
     field.setAttribute('readonly', '');
     // Vérification automatique de la grammaire ; la correction remplace aussi la phrase gardée.
     const out = el.querySelector('.correct-out');
-    if (out) showCorrection(out, txt, { setText: v => { field.value = v; updateWord(w.id, { mine: [...(state.words.get(w.id).mine || []).filter(x => x.text !== txt && x.text !== v), { text: v, d: Date.now() }].slice(-3) }); } });
+    if (out) showCorrection(out, txt, { context: `Write a sentence about your own life using "${w.en}" (${w.fr})`, setText: v => { field.value = v; updateWord(w.id, { mine: [...(state.words.get(w.id).mine || []).filter(x => x.text !== txt && x.text !== v), { text: v, d: Date.now() }].slice(-3) }); } });
     el.appendChild(h(`<div class="feedback ${found ? 'ok' : 'ko'}"><div class="verdict">${found ? t('Phrase enregistrée') : t('Phrase enregistrée, vérifie la forme')}</div>
       <div class="small">${found ? t('Elle reviendra dans tes révisions : tu devras la retrouver de mémoire.') : t('Je ne retrouve pas « {w} » tel quel. Compare avec l’exemple ; ta phrase reviendra quand même en révision.', { w: esc(w.en) })}</div></div>`));
     continueBtn(el, () => done({ ok: true, grade: found ? 2 : 1, used: found ? [w.id] : [] }));

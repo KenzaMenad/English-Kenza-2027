@@ -61,6 +61,22 @@ export async function render(el) {
       </div>
     </div>
 
+
+    <div class="section"><div class="h2">${t('Correction de mes phrases')}</div>
+      <div class="card settings-group" style="margin-top:14px">
+        <div class="setting" style="flex-direction:column;align-items:stretch"><div class="txt"><b>${t('Correction par IA (gratuite)')}</b>
+          <span>${t('Avec une clé gratuite Google Gemini, la correction repère toutes les fautes (mots, temps, prépositions, tournures pas naturelles) et explique en français. Sans clé, seul le correcteur de grammaire de base est utilisé.')}</span></div>
+          <ol class="small muted" style="margin:10px 0 0 18px;padding:0;line-height:1.6">
+            <li>${t('Ouvre')} <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> ${t('et connecte-toi avec ton compte Google.')}</li>
+            <li>${t('Touche « Create API key » (Créer une clé API), puis copie la clé (elle commence par AIza).')}</li>
+            <li>${t('Colle-la ci-dessous et touche « Enregistrer ».')}</li>
+          </ol>
+          <div class="row" style="margin-top:12px;gap:8px"><input type="password" data-gkey value="${esc(s.geminiKey || '')}" placeholder="AIza…" autocomplete="off" style="flex:1"><button class="btn small" data-gsave>${t('Enregistrer')}</button></div>
+          <div class="tiny muted" data-gstate style="margin-top:8px">${s.geminiKey ? t('Clé enregistrée.') + (s.geminiModel ? ' ' + t('Modèle : {m}', { m: esc(s.geminiModel) }) : '') : t('Aucune clé pour l’instant.')}</div>
+          <div class="tiny muted" style="margin-top:6px">${t('La clé reste sur cet appareil. Seule la phrase à corriger est envoyée à Google, quand tu touches « Corriger ma phrase ».')}</div>
+        </div>
+      </div>
+    </div>
     <div class="section"><div class="h2">${t('Rappels')}</div>
       <div class="card settings-group" style="margin-top:14px">
         <div class="setting"><div class="txt"><b>${t('Heure de la séance')}</b><span>${t('Une PWA sans serveur ne peut pas envoyer de notifications fiables quand elle est fermée. Alternative gratuite et discrète : ajoute tes séances à ton calendrier (iPhone, Google, Outlook), avec un rappel aux jours choisis.')}</span></div>
@@ -90,6 +106,21 @@ export async function render(el) {
     </div>
     <p class="tiny muted" style="margin-top:32px">English 2027 · v1.0 · ${t('Données stockées localement (IndexedDB), aucune donnée envoyée à un serveur.')}</p>`;
 
+  el.querySelector('[data-gsave]').addEventListener('click', async () => {
+    const v = el.querySelector('[data-gkey]').value.trim();
+    const st = el.querySelector('[data-gstate]');
+    saveSettings({ geminiKey: v, geminiModel: '' });
+    if (!v) { st.textContent = t('Clé supprimée : correction de base uniquement.'); return; }
+    st.textContent = t('Je teste la clé…');
+    try {
+      const { pickModel, aiCorrect } = await import('../grammar.js');
+      const m = await pickModel(true);
+      await aiCorrect('She go to work yesterday.');
+      st.textContent = t('Ça marche ! Correction par IA activée.') + ' ' + t('Modèle : {m}', { m });
+    } catch (e) {
+      st.textContent = e.message === 'key' ? t('Cette clé ne fonctionne pas. Vérifie que tu l’as copiée en entier.') : e.message === 'rate' ? t('Clé valide, mais la limite gratuite est atteinte pour l’instant. Réessaie plus tard.') : t('Impossible de joindre Google pour le moment. Vérifie ta connexion et réessaie.');
+    }
+  });
   el.querySelectorAll('[data-bool]').forEach(i => i.addEventListener('change', () => { saveSettings({ [i.dataset.bool]: i.checked }); toast(t('Réglage enregistré')); }));
   el.querySelectorAll('[data-sel]').forEach(sel => sel.addEventListener('change', () => {
     const k = sel.dataset.sel;
