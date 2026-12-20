@@ -289,15 +289,23 @@ export class DialoguePlayer {
 const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
 export const sttSupported = !!Recognition;
 
-export function listen({ onInterim, onFinal, onEnd, onError, lang = 'en-US' }) {
+export function listen({ onInterim, onFinal, onEnd, onError, lang = 'en-US', continuous = false }) {
   if (!Recognition) return null;
   const r = new Recognition();
   r.lang = lang;
   r.interimResults = true;
-  r.continuous = false;
+  r.continuous = continuous;
   r.maxAlternatives = 3;
   let finalText = '', alts = [], conf = 0;
   r.onresult = e => {
+    if (continuous) {
+      // Plusieurs phrases : on reconstruit tout le texte entendu à chaque résultat.
+      let fin = '', interim = '';
+      for (let i = 0; i < e.results.length; i++) { const res = e.results[i]; if (res.isFinal) fin += res[0].transcript + ' '; else interim += res[0].transcript + ' '; }
+      finalText = fin.replace(/\s+/g, ' ').trim();
+      onInterim && onInterim((finalText + ' ' + interim).replace(/\s+/g, ' ').trim());
+      return;
+    }
     let interim = '';
     for (let i = e.resultIndex; i < e.results.length; i++) {
       const res = e.results[i];

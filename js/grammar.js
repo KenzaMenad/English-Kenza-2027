@@ -319,7 +319,7 @@ export async function aiHowToSay(q) {
   if (sayCache.has(key)) return sayCache.get(key);
   const fr = (state.settings.lang || 'fr') !== 'en';
   const prompt = `You are an American English coach for a French speaker (B1) who wants to SPEAK naturally. She asks: "How do I say this in English?" about: """${q.trim()}"""
-It may be French (possibly with spelling mistakes) or clumsy English. Give what an American would naturally SAY in everyday life (not a literal translation).
+It may be French (possibly with spelling mistakes, or dictated by voice without punctuation) or clumsy English. It may be one sentence or several. Give what an American would naturally SAY in everyday life (not a literal translation). If there are several sentences, "en" is the whole text in natural spoken American English, with punctuation, and the variants are alternative ways to say its trickiest sentences.
 Reply ONLY with JSON: {"en": "the most natural American way to say it", "variants": [["another natural way", "nuance ${fr ? 'in French (tutoiement), short' : 'in English, short'}"], ["a second way (more casual or more polite)", "nuance"]], "explain": "${fr ? 'in French (tutoiement)' : 'in English'}, max 30 words: why it is said this way, the key structure, a trap for French speakers", "convo": [["A", "short line"], ["B", "reply using the phrase"], ["A", "short natural answer"]], "keys": [["key word or chunk", "French translation"], ["…", "…"]]}
 keys: 2 to 3 useful chunks from the phrase.`;
   const j = await generate(prompt, { fast: true });

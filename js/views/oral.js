@@ -31,7 +31,7 @@ export function searchPhrases(query) {
 function phraseCard(p, i) {
   return `<div class="card stack" data-phrase="${i}">
     ${p.ai ? `<div class="eyebrow">✨ ${t('Ta phrase en anglais naturel')}</div>` : ''}
-    <div class="row between" style="align-items:flex-start"><div class="serif" style="font-size:30px;line-height:1.15">${esc(p.en)}</div><button class="icon-btn" data-say="${esc(p.en)}" aria-label="${t('Écouter')}">${icons.sound}</button></div>
+    <div class="row between" style="align-items:flex-start"><div class="serif" style="font-size:${p.en.length > 90 ? 22 : 30}px;line-height:1.25">${esc(p.en)}</div><button class="icon-btn" data-say="${esc(p.en)}" aria-label="${t('Écouter')}">${icons.sound}</button></div>
     ${p.explain ? `<div class="small muted">${esc(p.explain)}</div>` : ''}
     ${p.variants.length ? `<div><div class="eyebrow" style="margin:6px 0 8px">${t('Variantes')}</div>
       ${p.variants.map(v => `<div class="row" style="align-items:flex-start;padding:8px 0;border-top:1px solid var(--beige)"><button class="icon-btn small" data-say="${esc(v[0])}">${icons.sound}</button><div><div>${esc(v[0])}</div><div class="tiny muted">${esc(v[1])}</div></div></div>`).join('')}
@@ -65,7 +65,7 @@ export function render(el, params) {
     <form class="card section tone-apricot" data-search style="margin-top:32px">
       <div class="eyebrow">How do I say this in English?</div>
       <div class="search-row" style="margin-top:12px">
-        <input type="text" name="q" value="${esc(initialQ)}" placeholder="${t('Écris ou dis une idée en français…')}" autocomplete="off">
+        <textarea name="q" class="say-box" rows="2" placeholder="${t('Écris ou dis une idée en français… (une ou plusieurs phrases)')}" autocomplete="off">${esc(initialQ)}</textarea>
         ${sttSupported ? `<button class="icon-btn mic" type="button" data-fr-mic aria-label="${t('Dicter en français')}">${icons.mic}</button>` : ''}
         <button class="btn" type="submit">${icons.search} ${t('Trouver')}</button>
       </div>
@@ -157,23 +157,40 @@ export function render(el, params) {
     const field = el.querySelector('[data-search] [name=q]');
     const hint = el.querySelector('[data-fr-mic-hint]');
     const setHint = txt => { hint.textContent = txt; hint.hidden = !txt; };
-    let rec = null;
-    frMic.addEventListener('click', () => {
-      if (rec) { rec.stop(); return; }
-      stop();
-      frMic.classList.add('rec');
-      setHint(t('Je t’écoute… dis ta phrase en français.'));
-      let heard = '';
+    let rec = null, userStop = false, committed = '';
+    const grow = () => { field.style.height = 'auto'; field.style.height = Math.min(field.scrollHeight + 2, 320) + 'px'; };
+    field.addEventListener('input', grow);
+    field.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !('ontouchstart' in window)) { e.preventDefault(); field.form.requestSubmit(); } });
+    const finish = () => { frMic.classList.remove('rec'); rec = null; setHint(''); const q = field.value.trim(); if (q) doSearch(q); };
+    // iPhone coupe parfois l'écoute après un silence : on relance tant que tu n'as pas touché le micro.
+    const startRec = () => {
+      let heard = '', errored = false;
+      const base = committed ? committed + ' ' : '';
       rec = listen({
-        lang: 'fr-FR',
-        onInterim: txt => { heard = txt; field.value = txt; },
-        onFinal: txt => { if (txt) { heard = txt; field.value = txt; } },
-        onEnd: () => { frMic.classList.remove('rec'); rec = null; setHint(''); if (heard.trim()) doSearch(heard); },
+        lang: 'fr-FR', continuous: true,
+        onInterim: txt => { heard = txt; field.value = base + txt; grow(); },
+        onFinal: txt => { if (txt) heard = txt; },
+        onEnd: () => {
+          if (heard.trim()) committed = (base + heard).trim();
+          field.value = committed; grow();
+          if (errored) return;
+          if (!userStop && heard.trim()) { startRec(); if (rec) return; }
+          finish();
+        },
         onError: err => {
-          frMic.classList.remove('rec'); rec = null;
+          if (err === 'no-speech' || err === 'aborted') return; // onEnd s'en occupe
+          errored = true; userStop = true; frMic.classList.remove('rec'); rec = null;
           setHint(err === 'not-allowed' ? t('Micro refusé : autorise-le dans les réglages du navigateur, ou écris ta phrase.') : err === 'network' ? t('La dictée nécessite une connexion Internet. Écris ta phrase.') : t('Je n’ai rien entendu. Réessaie ou écris ta phrase.'));
         },
       });
+    };
+    frMic.addEventListener('click', () => {
+      if (rec) { userStop = true; setHint(t('Je traduis…')); rec.stop(); return; }
+      stop();
+      userStop = false; committed = field.value.trim();
+      frMic.classList.add('rec');
+      setHint(t('Je t’écoute… parle en français, autant de phrases que tu veux. Touche à nouveau le micro quand tu as fini.'));
+      startRec();
     });
   }
   if (initialQ) doSearch(initialQ);

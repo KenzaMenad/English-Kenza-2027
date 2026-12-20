@@ -771,4 +771,7 @@ export const EN = {
   "Micro refusé : autorise-le dans les réglages du navigateur, ou écris ta phrase.": "Microphone blocked: allow it in your browser settings, or type your sentence.",
   "La dictée nécessite une connexion Internet. Écris ta phrase.": "Dictation needs an Internet connection. Type your sentence.",
   "Je n’ai rien entendu. Réessaie ou écris ta phrase.": "I didn't hear anything. Try again or type your sentence.",
+  "Écris ou dis une idée en français… (une ou plusieurs phrases)": "Type or say an idea in French… (one or several sentences)",
+  "Je traduis…": "Translating…",
+  "Je t’écoute… parle en français, autant de phrases que tu veux. Touche à nouveau le micro quand tu as fini.": "Listening… speak French, as many sentences as you like. Tap the mic again when you're done.",
 };

@@ -554,3 +554,4 @@ a.chip { text-decoration: none; color: inherit; }
 .check-row input:checked + span { color: var(--taupe) !important; }
 button.journal-kind { width: 100%; text-align: left; font: inherit; cursor: pointer; }
 .journal-newcol { border-style: dashed !important; background: transparent !important; box-shadow: none !important; }
+.search-row textarea.say-box { flex: 1 1 100%; min-height: 56px; resize: none; overflow: hidden; }
