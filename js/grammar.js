@@ -54,7 +54,7 @@ function markedHTML(text, matches) {
 // ---------- Correction par IA (Google Gemini, clé gratuite de l'utilisatrice) ----------
 const GEM = 'https://generativelanguage.googleapis.com/v1beta';
 export const hasAI = () => !!(state.settings.geminiKey || '').trim();
-async function gemFetch(path, body, timeoutMs = body ? 30000 : 10000) {
+async function gemFetch(path, body, timeoutMs = body ? 25000 : 8000) {
   const key = state.settings.geminiKey.trim();
   let r;
   const ctl = new AbortController();
@@ -104,7 +104,7 @@ export async function pickModel(force = false) {
 }
 // fast : sans « réflexion » du modèle (réponse en 1-3 s au lieu de 10-30 s), pour les tâches simples.
 const noThinking = m => /gemini-(2\.5|flash-latest|flash-lite)/.test(m) && !/pro/.test(m) ? { thinkingConfig: { thinkingBudget: 0 } } : /gemini-[3-9]/.test(m) && /flash/.test(m) ? { thinkingConfig: { thinkingLevel: 'minimal' } } : {};
-async function generate(prompt, { fast = false } = {}) {
+async function generate(prompt, { fast = true } = {}) {
   const base = { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2, responseMimeType: 'application/json' } };
   const list = state.settings.geminiModel ? [state.settings.geminiModel, ...(await modelCandidates()).filter(m => m !== state.settings.geminiModel)] : await modelCandidates();
   let last = null;
