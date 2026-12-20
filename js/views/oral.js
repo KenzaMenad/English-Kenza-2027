@@ -1,5 +1,5 @@
 import { state, addWord, wordId } from '../store.js';
-import { allWeeks, allSessions, timedItems, shadowItems } from '../content/index.js';
+import { allWeeks, allSessions, timedItems, shadowItems, currentWeek } from '../content/index.js';
 import { PHRASEBOOK } from '../content/phrasebook.js';
 import { icons } from '../icons.js';
 import { esc, normFr, sample, shuffle } from '../util.js';
@@ -8,6 +8,7 @@ import { say, speak, stop, sttSupported } from '../speech.js';
 import { runExercises } from '../exercises.js';
 import { highlightHTML } from '../highlight.js';
 import { toast } from '../ui.js';
+import { hasAI, aiHowToSay, freeTranslate } from '../grammar.js';
 import { priority } from '../srs.js';
 
 const STOP = new Set(['je', 'j', 'tu', 'il', 'elle', 'on', 'nous', 'vous', 'ils', 'elles', 'le', 'la', 'les', 'l', 'un', 'une', 'des', 'de', 'du', 'd', 'a', 'au', 'aux', 'et', 'ou', 'que', 'qu', 'qui', 'ce', 'c', 'ca', 'cela', 'est', 'suis', 'es', 'sont', 'ai', 'as', 'pas', 'ne', 'n', 'me', 'm', 'te', 't', 'se', 's', 'mon', 'ma', 'mes', 'ton', 'ta', 'tes', 'en', 'y', 'pour', 'dans', 'sur', 'avec', 'tres', 'vraiment', 'trop', 'bien', 'comment', 'dire', 'anglais', 'how', 'do', 'i', 'say', 'the', 'to', 'a', 'you', 'is', 'it']);
@@ -24,26 +25,27 @@ export function searchPhrases(query) {
     let score = hit / qt.length;
     if (p.fr.some(f => normFr(f) === normFr(query))) score += 1;
     return { p, score };
-  }).filter(x => x.score >= 0.4).sort((a, b) => b.score - a.score).slice(0, 3).map(x => x.p);
+  }).filter(x => x.score >= 0.6).sort((a, b) => b.score - a.score).slice(0, 3).map(x => x.p);
 }
 
 function phraseCard(p, i) {
   return `<div class="card stack" data-phrase="${i}">
+    ${p.ai ? `<div class="eyebrow">✨ ${t('Ta phrase en anglais naturel')}</div>` : ''}
     <div class="row between" style="align-items:flex-start"><div class="serif" style="font-size:30px;line-height:1.15">${esc(p.en)}</div><button class="icon-btn" data-say="${esc(p.en)}" aria-label="${t('Écouter')}">${icons.sound}</button></div>
-    <div class="small muted">${esc(p.explain)}</div>
-    <div><div class="eyebrow" style="margin:6px 0 8px">${t('Variantes')}</div>
+    ${p.explain ? `<div class="small muted">${esc(p.explain)}</div>` : ''}
+    ${p.variants.length ? `<div><div class="eyebrow" style="margin:6px 0 8px">${t('Variantes')}</div>
       ${p.variants.map(v => `<div class="row" style="align-items:flex-start;padding:8px 0;border-top:1px solid var(--beige)"><button class="icon-btn small" data-say="${esc(v[0])}">${icons.sound}</button><div><div>${esc(v[0])}</div><div class="tiny muted">${esc(v[1])}</div></div></div>`).join('')}
-    </div>
-    <div><div class="eyebrow" style="margin:6px 0 8px">${t('Dans une conversation')}</div>
+    </div>` : ''}
+    ${p.convo.length ? `<div><div class="eyebrow" style="margin:6px 0 8px">${t('Dans une conversation')}</div>
       <div class="chat">${p.convo.map(([s, l]) => `<div class="bubble ${s === 'B' ? 'me' : ''}">${highlightHTML(l)}</div>`).join('')}</div>
       <button class="btn quiet small" data-convo="${i}" style="margin-top:8px;padding-left:0">${icons.play} ${t('Écouter la conversation')}</button>
-    </div>
-    <div><div class="eyebrow" style="margin:6px 0 8px">${t('À retenir')}</div>
+    </div>` : ''}
+    ${p.keys.length ? `<div><div class="eyebrow" style="margin:6px 0 8px">${t('À retenir')}</div>
       <div class="row wrap" style="gap:8px">${p.keys.map(([en, fr]) => {
         const has = state.words.has(wordId(en));
         return `<button class="chip ${has ? 'on' : ''}" data-key="${esc(en)}" data-fr="${esc(fr)}" ${has ? 'disabled' : ''}>${has ? icons.check : icons.plus} ${esc(en)} · ${esc(fr)}</button>`;
       }).join('')}</div>
-    </div>
+    </div>` : ''}
   </div>`;
 }
 
@@ -66,7 +68,7 @@ export function render(el, params) {
         <input type="text" name="q" value="${esc(initialQ)}" placeholder="${t('Écris une idée en français…')}" autocomplete="off">
         <button class="btn" type="submit">${icons.search} ${t('Trouver')}</button>
       </div>
-      <div class="tiny muted" style="margin-top:10px">${t('Fonctionne hors ligne avec une bibliothèque de {n} formulations du quotidien. Pour une phrase très spécifique, des traducteurs gratuits sont proposés.', { n: PHRASEBOOK.length })}</div>
+      <div class="tiny muted" style="margin-top:10px">${hasAI() ? t('Écris n’importe quelle phrase en français : l’IA te donne la façon naturelle de la dire en américain, avec variantes et mini-conversation.') : t('Fonctionne hors ligne avec une bibliothèque de {n} formulations du quotidien. Pour une phrase très spécifique, des traducteurs gratuits sont proposés.', { n: PHRASEBOOK.length })}</div>
     </form>
     <div class="results stack" style="margin-top:16px"></div>
 
@@ -91,15 +93,35 @@ export function render(el, params) {
     </div>`;
 
   const results = el.querySelector('.results');
-  const doSearch = q => {
+  let searchId = 0;
+  const doSearch = async q => {
     stop();
+    const my = ++searchId;
     if (!q.trim()) { results.innerHTML = ''; return; }
-    const found = searchPhrases(q);
+    let found = searchPhrases(q);
     const enc = encodeURIComponent(q);
+    let quick = '';
+    if (hasAI()) {
+      // L'IA traduit exactement ta phrase ; la bibliothèque hors ligne sert de secours.
+      const t0 = Date.now();
+      results.innerHTML = `<div class="card stack"><div class="small muted" data-wait>${t('Je cherche la façon la plus naturelle de le dire…')}</div></div>`;
+      const timer = setInterval(() => { const w = results.querySelector('[data-wait]'); if (w) w.textContent = t('Je cherche la façon la plus naturelle de le dire…') + ' ' + Math.round((Date.now() - t0) / 1000) + ' s'; }, 1000);
+      try { const r = await aiHowToSay(q); found = [r]; }
+      catch (e) { if (!found.length) try { quick = await freeTranslate(q, 'fr|en'); } catch {} }
+      finally { clearInterval(timer); }
+      if (my !== searchId) return;
+    } else if (!found.length) {
+      results.innerHTML = `<div class="card stack"><div class="small muted">${t('Traduction en cours…')}</div></div>`;
+      try { quick = await freeTranslate(q, 'fr|en'); } catch {}
+      if (my !== searchId) return;
+    }
     if (!found.length) {
       results.innerHTML = `<div class="card stack">
-        <div class="serif" style="font-size:24px">${t('Je n’ai pas cette formulation hors ligne')}</div>
-        <div class="small muted">${t('Essaie avec des mots plus simples (ex. « envie », « fatiguée », « d’accord »), ou ouvre un traducteur gratuit (connexion nécessaire) :')}</div>
+        ${quick ? `<div class="eyebrow">${t('Traduction automatique')}</div>
+        <div class="row between" style="align-items:flex-start"><div class="serif" style="font-size:28px;line-height:1.15">${esc(quick)}</div><button class="icon-btn" data-say="${esc(quick)}" aria-label="${t('Écouter')}">${icons.sound}</button></div>
+        <div class="small muted">${t('Traduction simple, pas toujours la plus naturelle. Avec ta clé Gemini (Paramètres → Correction de mes phrases), tu obtiens la vraie façon de le dire, des variantes et une mini-conversation.')}</div>
+        <div class="small muted">${t('Vérifier ou comparer :')}</div>` : `<div class="serif" style="font-size:24px">${t('Je n’ai pas cette formulation hors ligne')}</div>
+        <div class="small muted">${t('Essaie avec des mots plus simples (ex. « envie », « fatiguée », « d’accord »), ou ouvre un traducteur gratuit (connexion nécessaire) :')}</div>`}
         <div class="row wrap">
           <a class="btn ghost small" target="_blank" rel="noopener" href="https://www.deepl.com/translator#fr/en-us/${enc}">DeepL</a>
           <a class="btn ghost small" target="_blank" rel="noopener" href="https://context.reverso.net/traduction/francais-anglais/${enc}">Reverso Context</a>
@@ -108,7 +130,8 @@ export function render(el, params) {
         <div class="small muted">${t('Ensuite, ajoute la formulation trouvée à ton dictionnaire pour la réviser :')}</div>
         <div><button class="btn small" data-add-own>${icons.plus} ${t('Ajouter à mon dictionnaire')}</button></div>
       </div>`;
-      results.querySelector('[data-add-own]').addEventListener('click', () => import('./vocab.js').then(m => m.openWordForm({ fr: q, theme: 'How do I say' })));
+      results.querySelectorAll('[data-say]').forEach(b => b.addEventListener('click', () => say(b.dataset.say)));
+      results.querySelector('[data-add-own]').addEventListener('click', () => import('./vocab.js').then(m => m.openWordForm(quick ? { en: quick, fr: q, theme: 'How do I say' } : { fr: q, theme: 'How do I say' })));
       return;
     }
     results.innerHTML = found.map((p, i) => phraseCard(p, i)).join('');
@@ -120,7 +143,7 @@ export function render(el, params) {
     }));
     results.querySelectorAll('[data-key]').forEach(b => b.addEventListener('click', () => {
       const p = found[+b.closest('[data-phrase]').dataset.phrase];
-      addWord({ en: b.dataset.key, fr: b.dataset.fr, ex: p.en, def: p.explain, theme: 'How do I say' });
+      addWord({ en: b.dataset.key, fr: b.dataset.fr, ex: p.en, def: p.explain, theme: 'How do I say', week: currentWeek() });
       b.classList.add('on'); b.disabled = true; b.innerHTML = `${icons.check} ${esc(b.dataset.key)} · ${esc(b.dataset.fr)}`;
       toast(t('Ajouté à ton dictionnaire'));
     }));

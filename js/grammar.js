@@ -301,10 +301,10 @@ Reply ONLY with JSON: {"en": "the word or expression to learn", "fr": "short Fre
   return out;
 }
 // Sans clé : traduction seule via un service gratuit (MyMemory). Rapide (≈1 s).
-export async function freeTranslate(term) {
+export async function freeTranslate(term, pair = 'en|fr') {
   const ctl = new AbortController(); const timer = setTimeout(() => ctl.abort(), 8000);
   try {
-    const r = await fetch('https://api.mymemory.translated.net/get?langpair=en|fr&q=' + encodeURIComponent(term.trim()), { signal: ctl.signal });
+    const r = await fetch('https://api.mymemory.translated.net/get?langpair=' + pair + '&q=' + encodeURIComponent(term.trim()), { signal: ctl.signal });
     if (!r.ok) throw new Error('net');
     const j = await r.json();
     const fr = (j.responseData?.translatedText || '').trim();
@@ -312,6 +312,28 @@ export async function freeTranslate(term) {
     return fr;
   } finally { clearTimeout(timer); }
 }
+// « How do I say this in English? » : n'importe quelle phrase en français → formulation américaine naturelle.
+const sayCache = new Map();
+export async function aiHowToSay(q) {
+  const key = q.trim().toLowerCase();
+  if (sayCache.has(key)) return sayCache.get(key);
+  const fr = (state.settings.lang || 'fr') !== 'en';
+  const prompt = `You are an American English coach for a French speaker (B1) who wants to SPEAK naturally. She asks: "How do I say this in English?" about: """${q.trim()}"""
+It may be French (possibly with spelling mistakes) or clumsy English. Give what an American would naturally SAY in everyday life (not a literal translation).
+Reply ONLY with JSON: {"en": "the most natural American way to say it", "variants": [["another natural way", "nuance ${fr ? 'in French (tutoiement), short' : 'in English, short'}"], ["a second way (more casual or more polite)", "nuance"]], "explain": "${fr ? 'in French (tutoiement)' : 'in English'}, max 30 words: why it is said this way, the key structure, a trap for French speakers", "convo": [["A", "short line"], ["B", "reply using the phrase"], ["A", "short natural answer"]], "keys": [["key word or chunk", "French translation"], ["…", "…"]]}
+keys: 2 to 3 useful chunks from the phrase.`;
+  const j = await generate(prompt, { fast: true });
+  const raw = (j.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
+  const m = raw.match(/\{[\s\S]*\}/);
+  if (!m) { const err = new Error('http'); err.detail = 'réponse illisible'; throw err; }
+  const r = JSON.parse(m[0]);
+  const pairs = a => (Array.isArray(a) ? a : []).filter(x => Array.isArray(x) && x.length >= 2 && typeof x[0] === 'string' && typeof x[1] === 'string').map(x => [x[0].trim(), x[1].trim()]);
+  const out = { en: String(r.en || '').trim(), variants: pairs(r.variants), explain: String(r.explain || '').trim(), convo: pairs(r.convo).map(([s, l]) => [s === 'B' ? 'B' : 'A', l]), keys: pairs(r.keys), ai: true };
+  if (!out.en) { const err = new Error('http'); err.detail = 'réponse vide'; throw err; }
+  sayCache.set(key, out);
+  return out;
+}
+
 // Fiche d'un mot. onQuick(fr) reçoit tout de suite la traduction simple, pendant que l'IA prépare le reste.
 export async function wordInfo(term, { onQuick, ...opts } = {}) {
   const quick = freeTranslate(term).then(fr => { onQuick && onQuick(fr); return fr; });

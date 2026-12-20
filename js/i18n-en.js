@@ -759,4 +759,10 @@ export const EN = {
   "Limite gratuite de Google atteinte pour la voix (environ 10 par jour). Réessaie demain : les voix enregistrées restent disponibles.": "Google's free voice limit reached (about 10 a day). Try again tomorrow: the recorded voices are still available.",
   "Le découpage des répliques a échoué. Réessaie.": "Splitting the lines failed. Try again.",
   "Impossible de préparer les voix pour le moment.": "Can't prepare the voices right now.",
+  "Ta phrase en anglais naturel": "Your sentence in natural English",
+  "Écris n’importe quelle phrase en français : l’IA te donne la façon naturelle de la dire en américain, avec variantes et mini-conversation.": "Type any sentence in French: the AI gives you the natural American way to say it, with variants and a mini conversation.",
+  "Je cherche la façon la plus naturelle de le dire…": "Finding the most natural way to say it…",
+  "Traduction automatique": "Automatic translation",
+  "Traduction simple, pas toujours la plus naturelle. Avec ta clé Gemini (Paramètres → Correction de mes phrases), tu obtiens la vraie façon de le dire, des variantes et une mini-conversation.": "Simple translation, not always the most natural. With your Gemini key (Settings → Sentence correction), you get the real way to say it, variants and a mini conversation.",
+  "Vérifier ou comparer :": "Check or compare:",
 };
