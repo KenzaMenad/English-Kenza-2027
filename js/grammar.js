@@ -340,7 +340,7 @@ async function ttsModels() {
   const listed = allNames.filter(n => /tts/.test(n) && !/pro/.test(n)).sort((a, b) => (/lite/.test(a) ? 1 : 0) - (/lite/.test(b) ? 1 : 0) || b.localeCompare(a));
   return ttsModel ? [ttsModel] : (listed.length ? listed : TTS_FALLBACK);
 }
-const ttsKey = (text, gender) => 'v2|' + (gender || 'f')[0] + '|' + text.trim();
+const ttsKey = (text, gender) => 'v3|' + (gender || 'f')[0] + '|' + text.trim();
 const ttsCacheKey = key => './tts/' + encodeURIComponent(key).slice(0, 900);
 // Voix naturelle déjà fabriquée (mémoire ou cache du téléphone) : aucune requête réseau.
 async function naturalCached(text, gender = 'f') {
@@ -451,7 +451,18 @@ export async function naturalDialogue(lines, { names = {} } = {}) {
   const speechConfig = genders.length > 1
     ? { multiSpeakerVoiceConfig: { speakerVoiceConfigs: [{ speaker: 'Woman', voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Aoede' } } }, { speaker: 'Man', voiceConfig: { prebuiltVoiceConfig: { voiceName: 'Puck' } } }] } }
     : { voiceConfig: { prebuiltVoiceConfig: { voiceName: genders[0] === 'm' ? 'Puck' : 'Aoede' } } };
-  const body = { contents: [{ parts: [{ text: `This is a conversation between two American friends. Read it aloud like a real person speaking, full of genuine emotion and expression: follow every comma (short pause), period (full stop), question mark (real rising question intonation) and exclamation mark (excitement, surprise). Warm, natural, conversational American English, relaxed everyday pace, never flat or robotic. Each speaker reacts emotionally to what the other says. Leave a clear short pause between turns.\n\n${script}` }] }],
+  // 1) Notes de mise en scène : l'émotion de chaque réplique (modèle texte, quota large).
+  let notes = '', scene = '';
+  try {
+    const plan = await generate(`You are a voice director for an English-learning podcast. For this conversation, give the scene in one sentence and, for EVERY line, the precise emotion and delivery an expressive American actor would use (e.g. "delighted surprise, like 'wow, no way!'", "curious, rising question", "laughing a little", "warm and relieved"). Exclamations must sound genuinely excited or surprised, never flat.
+${lines.map((l, i) => `${i + 1}. ${l.gender[0] === 'm' ? 'Man' : 'Woman'}: ${l.text}`).join('\n')}
+Reply ONLY with JSON: {"scene": "...", "notes": ["delivery for line 1", "delivery for line 2", ...]}`);
+    const raw = (plan.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
+    const pj = JSON.parse((raw.match(/\{[\s\S]*\}/) || ['{}'])[0]);
+    scene = pj.scene || '';
+    if (Array.isArray(pj.notes)) notes = pj.notes.map((n, i) => `Line ${i + 1}: ${n}`).join('\n');
+  } catch (e) { /* sans notes, on garde la consigne générale */ }
+  const body = { contents: [{ parts: [{ text: `${scene ? '# THE SCENE\n' + scene + '\n\n' : ''}${notes ? "# DIRECTOR'S NOTES (how to say each line, do NOT read these aloud)\n" + notes + '\n\n' : ''}# STYLE\nA conversation between two American friends. Read it like real people speaking, full of genuine emotion and expression: follow every comma (short pause), period (full stop), question mark (real rising question intonation) and exclamation mark (real excitement or surprise). Warm, natural, conversational American English, relaxed everyday pace, never flat or robotic. Each speaker reacts emotionally to what the other says. Leave a clear short pause between turns.\n\n# TRANSCRIPT (read only the lines below, nothing else)\n${script}` }] }],
     generationConfig: { responseModalities: ['AUDIO'], speechConfig } };
   let lastErr = null;
   for (const m of await ttsModels()) {
