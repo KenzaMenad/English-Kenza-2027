@@ -747,4 +747,9 @@ export const EN = {
   "Ta collection · écris ce que tu veux.": "Your collection · write whatever you like.",
   "One item per line": "One item per line",
   "Write here in English…": "Write here in English…",
+  "Autre": "Other",
+  "J’ai compris :": "What I understood:",
+  "Voir la version naturelle": "See the natural version",
+  "Comment un Américain le dirait": "How an American would say it",
+  "Corrige quand même tes fautes dans ton texte : c’est en les corrigeant toi-même que tu progresses.": "Still fix the mistakes in your own text: correcting them yourself is how you improve.",
 };

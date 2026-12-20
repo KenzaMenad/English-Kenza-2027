@@ -99,6 +99,19 @@ async function collectionForm(col = null) {
 const newId = () => 'j' + Date.now().toString(36);
 const today = () => new Date().toISOString().slice(0, 10);
 const words = s => (String(s).trim().match(/\S+/g) || []).length;
+// Trouve une faute dans le texte en respectant les mots entiers (« i » ne doit pas tomber dans « period »).
+const isW = c => !!c && /[A-Za-z0-9À-ÿ]/.test(c);
+function findWrong(text, wrong, from = 0) {
+  let at = text.indexOf(wrong, from);
+  while (at >= 0) {
+    const okL = !isW(wrong[0]) || !isW(text[at - 1]);
+    const okR = !isW(wrong[wrong.length - 1]) || !isW(text[at + wrong.length]);
+    if (okL && okR) return at;
+    at = text.indexOf(wrong, at + 1);
+  }
+  return -1;
+}
+const hasWrong = (text, wrong) => findWrong(text, wrong) >= 0;
 const lines = s => String(s).split('\n').map(x => x.trim()).filter(Boolean);
 let filter = 'all';
 
@@ -235,7 +248,7 @@ function editor(el, id, newKind = 'diary') {
     if (entry.status === 'done') { entry.status = 'draft'; entry.natural = null; }
     clearTimeout(timer); timer = setTimeout(save, 600);
     // Une faute disparue du texte = corrigée (on l'efface de la liste visible).
-    if (errors.length) { errors.forEach(e => { e.gone = !ta.value.includes(e.wrong); }); drawErrors(false); }
+    if (errors.length) { errors.forEach(e => { e.gone = !hasWrong(ta.value, e.wrong); }); drawErrors(false); }
   });
   el.querySelectorAll('[data-idea]').forEach(b => b.addEventListener('click', () => {
     const start = K.starters[+b.dataset.idea][1];
@@ -264,7 +277,7 @@ function editor(el, id, newKind = 'diary') {
     errors.forEach((e, i) => {
       if (e.gone) return;
       let from = 0, at;
-      while ((at = text.indexOf(e.wrong, from)) >= 0) {
+      while ((at = findWrong(text, e.wrong, from)) >= 0) {
         if (!spans.some(s => at < s.end && at + e.wrong.length > s.start)) { spans.push({ start: at, end: at + e.wrong.length, i }); break; }
         from = at + 1;
       }
@@ -283,8 +296,12 @@ function editor(el, id, newKind = 'diary') {
       out.querySelector('[data-recheck]').addEventListener('click', check);
       return;
     }
-    out.innerHTML = `<div class="correction ko">
+    const byType = {};
+    left.forEach(e => { const k = e.type || t('Autre'); byType[k] = (byType[k] || 0) + 1; });
+    out.innerHTML = `${entry.understood ? `<div class="notice small" style="margin-bottom:12px"><b>${t('J’ai compris :')}</b> ${esc(entry.understood)}</div>` : ''}
+    <div class="correction ko">
       <div class="verdict">${left.length === 1 ? t('1 faute à corriger') : t('{n} fautes à corriger', { n: left.length })}</div>
+      <div class="chips" style="margin:6px 0 8px">${Object.entries(byType).map(([k, n]) => `<span class="tag">${esc(k)} · ${n}</span>`).join(' ')}</div>
       <div class="small muted">${t('Corrige-les toi-même dans ton texte, puis touche « Vérifier à nouveau ». Le texte n’est validé que lorsqu’il n’y a plus de faute.')}</div>
       <div class="corr-line journal-marked">${markedHTML(ta.value)}</div>
       <ol class="corr-list journal-errors">${errors.map((e, i) => e.gone ? '' : `<li value="${i + 1}">
@@ -293,7 +310,14 @@ function editor(el, id, newKind = 'diary') {
         <div class="row" style="gap:8px;margin-top:4px"><button class="btn quiet small" data-reveal="${i}" ${e.revealed ? 'hidden' : ''}>${t('Voir la correction')}</button>${e.revealed ? `<span class="small">→ <b class="corr-fix">${esc(e.right || '')}</b></span>` : ''}</div>
       </li>`).join('')}</ol>
     </div>
-    <div class="row" style="margin-top:12px"><button class="btn" data-recheck>${icons.check} ${t('Vérifier à nouveau')}</button></div>`;
+    <div class="row wrap" style="margin-top:12px;gap:10px"><button class="btn" data-recheck>${icons.check} ${t('Vérifier à nouveau')}</button>${entry.draftNatural ? `<button class="btn ghost" data-shownat>${t('Voir la version naturelle')}</button>` : ''}</div>
+    <div class="journal-draftnat" hidden></div>`;
+    out.querySelector('[data-shownat]')?.addEventListener('click', ev => {
+      const box = out.querySelector('.journal-draftnat');
+      box.hidden = false; ev.currentTarget.remove();
+      box.innerHTML = `<div class="card stack tone-teal" style="margin-top:12px"><div class="row between"><div class="eyebrow">${t('Comment un Américain le dirait')}</div><button class="icon-btn" data-say-dn aria-label="${t('Écouter')}">${icons.sound}</button></div><div class="journal-nat-text">${esc(entry.draftNatural).replace(/\n/g, '<br>')}</div><div class="tiny muted">${t('Corrige quand même tes fautes dans ton texte : c’est en les corrigeant toi-même que tu progresses.')}</div></div>`;
+      box.querySelector('[data-say-dn]').addEventListener('click', () => { stop(); speak(entry.draftNatural, { gender: 'f' }); });
+    });
     out.querySelectorAll('[data-reveal]').forEach(b => b.addEventListener('click', () => { const e = errors[+b.dataset.reveal]; e.revealed = true; entry.hintsUsed = (entry.hintsUsed || 0) + 1; save(); drawErrors(false); }));
     out.querySelectorAll('.journal-marked [data-ei]').forEach(s => s.addEventListener('click', () => out.querySelectorAll('.journal-errors li')[[...out.querySelectorAll('.journal-errors li')].findIndex(li => +li.value === +s.dataset.ei + 1)]?.scrollIntoView({ block: 'center', behavior: 'smooth' })));
     out.querySelector('[data-recheck]').addEventListener('click', check);
@@ -320,6 +344,8 @@ function editor(el, id, newKind = 'diary') {
     if (entry.checks > 1) entry.fixedCount = (entry.fixedCount || 0) + Math.max(0, before - res.errors.length);
     else entry.firstErrors = res.errors.length;
     errors = res.errors;
+    if (res.understood) entry.understood = res.understood;
+    if (res.natural) entry.draftNatural = res.natural;
     entry.text = text;
     if (errors.length) { entry.status = 'draft'; save(); drawErrors(); return; }
     if (entry.checks === 1) entry.fixedCount = 0;

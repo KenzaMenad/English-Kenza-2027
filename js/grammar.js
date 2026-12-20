@@ -166,14 +166,22 @@ Reply ONLY with JSON: {"ok": true|false (true only if a native speaker would fin
 // Journal : repère les fautes d'un texte libre, sans donner directement la correction.
 export async function aiJournalCheck(text, kind = '') {
   const fr = (state.settings.lang || 'fr') !== 'en';
-  const prompt = `You are a kind, precise American English teacher. Your student (French speaker, around B1) wrote ${kind || 'this free text about her life'}. Find EVERY mistake: grammar, tense, word choice, prepositions, articles, word order, spelling, and expressions a native American would never use. Do not flag style choices that are correct and natural. A missing final period is not an error. Short notes or list items are fine when the format allows them (do not ask for full sentences), but a French word, a wrong plural, a missing or wrong quantity word or article, or English a native would not write in that kind of note IS an error.
+  const types = fr ? 'Conjugaison | Grammaire | Vocabulaire | Préposition | Article | Orthographe | Ordre des mots | Tournure pas naturelle' : 'Verb tense | Grammar | Vocabulary | Preposition | Article | Spelling | Word order | Unnatural phrasing';
+  const prompt = `You are a warm, expert American English teacher. Your student is a French speaker (around B1) who wrote ${kind || 'a short text about her life'}.
+Step 1: understand what she MEANT to say (her intention), even if the English is clumsy.
+Step 2: find the real mistakes that matter: verb tenses and conjugation, grammar, wrong words, prepositions, articles, word order, spelling, and phrasing a native American would never use (literal translations from French).
+Rules:
+- Each "wrong" must be a readable chunk of her text: at least one whole word, ideally the 2-5 words around the mistake (e.g. "go for walk", "stay in the bed"), copied EXACTLY character for character. Never a single letter or a punctuation mark alone.
+- Do NOT report: a missing final period, spaces around punctuation, a missing comma, a lowercase letter at the start of a line, or correct style choices. Capitalize the pronoun "I" only as ONE grouped error if she wrote "i".
+- Short notes or list items are fine when the format allows them, but a French word, a wrong plural or a missing article/quantity word IS an error.
+- Never invent mistakes: if the text is correct, return an empty list.
 Text: """${text}"""
-Reply ONLY with JSON: {"errors": [{"wrong": "the exact substring from the text, copied character for character, as short as possible but unique", "type": "${fr ? 'Grammaire | Temps | Vocabulaire | Préposition | Article | Orthographe | Ordre des mots | Tournure' : 'Grammar | Tense | Vocabulary | Preposition | Article | Spelling | Word order | Phrasing'}", "hint": "a short hint ${fr ? 'in French (tutoiement)' : 'in English'} that helps her find the fix WITHOUT giving the answer", "right": "the corrected words"}]}`;
+Reply ONLY with JSON: {"understood": "${fr ? 'in French (tutoiement), one sentence: what you understood she wanted to say' : 'one sentence: what you understood she wanted to say'}", "errors": [{"wrong": "exact chunk", "type": "${types}", "hint": "${fr ? 'in French (tutoiement)' : 'in English'}: explain the rule so she can fix it herself, WITHOUT giving the answer", "right": "the corrected chunk"}], "natural": "her whole text rewritten the way a native American would naturally say it (same meaning and tone)"}`;
   const j = await generate(prompt);
   const raw = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
   const m = raw.match(/\{[\s\S]*\}/);
   const res = m ? JSON.parse(m[0]) : { errors: [] };
-  res.errors = (Array.isArray(res.errors) ? res.errors : []).filter(e => e && e.wrong && text.includes(e.wrong));
+  res.errors = (Array.isArray(res.errors) ? res.errors : []).filter(e => e && e.wrong && /[A-Za-z]/.test(e.wrong) && text.includes(e.wrong) && e.wrong.trim() !== (e.right || '').trim());
   return res;
 }
 export async function aiJournalNatural(text) {
