@@ -4,7 +4,8 @@ import { icons } from '../icons.js';
 import { esc, shuffle, sample, h } from '../util.js';
 import { t } from '../i18n.js';
 import { highlightHTML } from '../highlight.js';
-import { DialoguePlayer, playbackProgress, say, stop, loadVoices, hasUSVoice, ttsSupported, hasRecording, preload } from '../speech.js';
+import { DialoguePlayer, playbackProgress, say, stop, loadVoices, hasUSVoice, ttsSupported, hasRecording, preload, sttSupported } from '../speech.js';
+import { scoreBox } from '../pronounce.js';
 import { runExercises, itemForWord, clean } from '../exercises.js';
 import { priority, stage } from '../srs.js';
 import { wordId } from '../store.js';
@@ -138,8 +139,9 @@ function discover(el, s) {
               ${first ? `<div class="who">${esc(nameOf(l))}</div>` : ''}
               <div class="bubble-row">
                 <div class="bubble-msg"><div class="en">${highlightHTML(l.en, { tapAll: true })}</div><div class="fr">${esc(l.fr)}</div></div>
-                <button class="icon-btn small play-one" data-one="${i}" aria-label="${t('Écouter cette phrase')}">${icons.sound}</button>
+                <div class="line-tools"><button class="icon-btn small play-one" data-one="${i}" aria-label="${t('Écouter cette phrase')}">${icons.sound}</button>${sttSupported ? `<button class="icon-btn small say-one" data-sayit="${i}" aria-label="${t('Dire cette phrase et être noté(e)')}">${icons.mic}</button>` : ''}</div>
               </div>
+              <div class="line-score"></div>
             </div>
             ${side === 'right' ? (first ? avatar(l.s) : '<span class="avatar-gap"></span>') : ''}
           </div>${(Array.isArray(p) ? p : p ? [p] : []).map(pic).join('')}`;
@@ -230,6 +232,13 @@ function discover(el, s) {
     el.querySelector('[data-prev]').addEventListener('click', () => player.prev());
     el.querySelector('[data-next-line]').addEventListener('click', () => player.next());
     el.querySelector('[data-restart]').addEventListener('click', () => player.restart());
+    // Micro sur chaque réplique : je la dis, l'application me note.
+    el.querySelectorAll('[data-sayit]').forEach(b => b.addEventListener('click', () => {
+      const i = +b.dataset.sayit, line = lineEls[i], zone = line.querySelector('.line-score');
+      if (player.playing) player.pause();
+      if (!zone.firstChild) scoreBox(zone, { text: d.lines[i].en, gender: genderOf(d.lines[i]), onScore: () => setTimeout(() => { const r = zone.getBoundingClientRect(); if (r.bottom > window.innerHeight - 100) window.scrollBy({ top: r.bottom - window.innerHeight + 110, behavior: 'smooth' }); }, 50) });
+      zone.querySelector('[data-score]').click();
+    }));
     el.querySelectorAll('[data-one]').forEach(b => b.addEventListener('click', () => player.playOne(+b.dataset.one)));
     el.querySelectorAll('[data-speed]').forEach(b => b.addEventListener('click', () => {
       saveSettings({ rate: +b.dataset.speed });

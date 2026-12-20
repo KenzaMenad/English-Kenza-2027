@@ -151,3 +151,21 @@ html[data-theme="color"] .sidebar { background: #fff; }
 html[data-theme="color"] .chatlog .line.current .en .said { color: #6C5CE7; }
 html[data-theme="color"] .chatlog .line.current .en .saying { background: #FFD43B; color: #1F2937; box-shadow: 0 0 0 2px #FFD43B; }
 html[data-theme="color"] .chatlog .line.right.current .en .said { color: #FFE08A; }
+
+/* Notation de la prononciation */
+html[data-theme="color"] .score-ring { --c: #FF5A5F; }
+html[data-theme="color"] .score-card.s1 .score-ring { --c: #FF9F1C; }
+html[data-theme="color"] .score-card.s2 .score-ring { --c: #3B82F6; }
+html[data-theme="color"] .score-card.s3 .score-ring { --c: #22C55E; }
+html[data-theme="color"] .score-ring { background: conic-gradient(var(--c) calc(var(--p) * 1%), #E7E9F4 0); }
+html[data-theme="color"] .pw.ok { color: #16A34A; font-weight: 600; }
+html[data-theme="color"] .pw.miss { color: #FF5A5F; text-decoration-color: #FF5A5F; font-weight: 600; }
+html[data-theme="color"] .score-mic.rec { background: #FF5A5F; border-color: #FF5A5F; }
+
+/* Correction */
+html[data-theme="color"] .correction.ok { border-color: #22C55E; background: #F0FDF4; }
+html[data-theme="color"] .correction.ok .verdict { color: #16A34A; }
+html[data-theme="color"] .correction.ko { border-color: #FF9F1C; background: #FFF7ED; }
+html[data-theme="color"] .gerr { color: #FF5A5F; text-decoration-color: #FF5A5F; font-weight: 600; }
+html[data-theme="color"] .corr-fix { background: #DCFCE7; color: #166534; }
+html[data-theme="color"] .corr-cat { color: #6C5CE7; font-weight: 700; }

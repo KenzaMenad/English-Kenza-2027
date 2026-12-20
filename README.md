@@ -82,3 +82,7 @@ Nouvelle semaine : ajouter `js/content/weekN.js` et l'importer dans `js/content/
 `js/illustrations.js` (SCENES), puis `node tools/collect-phrases.mjs . > phrases.json`,
 `python tools/make-audio.py audio phrases.json`, `node tools/podcast-weeks.mjs . N > weeks.json`,
 `python tools/make-podcast.py . weeks.json <dossier du modèle>`.
+
+## Notation et correction
+- `js/pronounce.js` : note la prononciation (reconnaissance vocale du navigateur, comparaison mot à mot). Sur iPhone, il faut Siri et Dictée activés.
+- `js/grammar.js` : bouton « Corriger ma phrase » via l'API gratuite LanguageTool (api.languagetool.org). Seule la phrase est envoyée, au moment du clic.

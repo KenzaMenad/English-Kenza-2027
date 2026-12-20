@@ -9,6 +9,8 @@ import { answerField } from './ui.js';
 import { t } from './i18n.js';
 import { recSupported, startRecording, playRecording, stopRecordingPlayback } from './recorder.js';
 import { updateWord } from './store.js';
+import { showCorrection } from './grammar.js';
+import { scoreBox, scoreToGrade, scoreSpeech, wordsHTML, scoreLabel } from './pronounce.js';
 
 // ---------- Aides ----------
 export function exParts(ex) {
@@ -535,35 +537,16 @@ R['shadow'] = (el, item, done) => {
   el.querySelector('[data-play]').addEventListener('click', () => play());
   el.querySelector('[data-slow]').addEventListener('click', () => play(0.7));
   setTimeout(() => play(), 300);
-  const showGrades = () => {
-    if (el.querySelector('.grades')) return;
-    el.appendChild(h(`<div class="small muted">${t('Comment était ta prononciation ?')}</div>`));
+  const showGrades = rec => {
+    const mark = () => { if (rec != null) el.querySelectorAll('.grades [data-g]').forEach(b => b.classList.toggle('ghost', +b.dataset.g !== rec)); };
+    if (el.querySelector('.grades')) return mark();
+    el.appendChild(h(`<div class="small muted">${rec != null ? t('Note proposée selon ta prononciation (tu peux en choisir une autre) :') : t('Comment était ta prononciation ?')}</div>`));
     gradeButtons(el, gr => { stopRecordingPlayback(); done({ ok: gr >= 1, grade: gr, used: gr >= 1 ? foundWords(item.en) : [] }); }, [t('À retravailler'), t('Correcte'), t('Fluide'), t('Très naturelle')]);
+    mark();
   };
   const hasRec = recordCompare(zone, { text: item.en, gender: g, onRecorded: showGrades });
-  if (sttSupported) {
-    const chk = h(`<div><div class="row"><button class="btn quiet small" data-stt>${icons.mic} ${t('Vérifier ce que j’ai dit')}</button><span class="small muted rec-hint"></span></div><div class="said small"></div></div>`);
-    zone.appendChild(chk);
-    let rec = null;
-    const b = chk.querySelector('[data-stt]');
-    b.addEventListener('click', () => {
-      if (rec) { rec.stop(); return; }
-      stop();
-      b.classList.add('rec');
-      const said = chk.querySelector('.said');
-      rec = listen({
-        onInterim: txt => { said.textContent = txt; },
-        onFinal: txt => {
-          if (!txt) return;
-          const ov = overlap(txt, item.en);
-          said.innerHTML = `<div class="feedback ${ov >= 0.8 ? 'ok' : 'ko'}"><div class="verdict">${ov >= 0.8 ? t('Très bien compris') : ov >= 0.5 ? t('Presque') : t('À retravailler')}</div><div>${t('J’ai entendu :')} « ${esc(txt)} »</div><div class="tiny muted">${t('{n} % des mots reconnus', { n: Math.round(ov * 100) })}</div></div>`;
-          showGrades();
-        },
-        onEnd: () => { b.classList.remove('rec'); rec = null; },
-        onError: err => { b.classList.remove('rec'); rec = null; chk.querySelector('.rec-hint').textContent = err === 'not-allowed' ? t('Micro refusé : autorise-le dans les réglages du navigateur.') : t('La reconnaissance vocale n’a pas fonctionné. Évalue-toi après avoir répété.'); showGrades(); },
-      });
-    });
-  }
+  // Notation automatique : la phrase dite est comparée mot à mot au modèle.
+  scoreBox(zone, { text: item.en, gender: g, onScore: r => showGrades(scoreToGrade(r.score)), onFail: () => showGrades() });
   if (!hasRec) zone.appendChild(h(`<div class="small muted">${t('Répète la phrase à voix haute en imitant le rythme et l’intonation, puis évalue-toi.')}</div>`));
   zone.appendChild(h(`<div><button class="btn quiet small" data-self>${t('Je me suis entraîné(e), m’évaluer')}</button></div>`)).querySelector('[data-self]').addEventListener('click', e => { e.target.remove(); showGrades(); });
 };
@@ -589,10 +572,10 @@ R['timed'] = (el, item, done) => {
     if (rec) { try { rec.stop(); } catch (e) { /* */ } }
     el.querySelector('.timer')?.classList.add('stopped');
     el.querySelectorAll('[data-reveal],[data-stt]').forEach(b => b.remove());
-    const ov = heard ? overlap(heard, item.en) : null;
+    const sc = heard ? scoreSpeech(item.en, heard) : null;
     el.appendChild(h(`<div class="stack">
       ${timeout ? `<div class="small muted">${t('Temps écoulé. Voici la phrase :')}</div>` : ''}
-      ${heard ? `<div class="small">${t('J’ai entendu :')} « ${esc(heard)} » · ${Math.round(ov * 100)} %</div>` : ''}
+      ${sc ? `<div class="score-card s${scoreToGrade(sc.score)}"><div class="score-ring" style="--p:${sc.score}"><b>${sc.score}</b></div><div class="score-body"><div class="verdict">${scoreLabel(sc.score)}</div><div class="score-words">${wordsHTML(sc.words)}</div><div class="tiny muted">${t('J’ai entendu :')} « ${esc(heard)} »</div></div></div>` : ''}
       <div class="model"><div class="row between"><div style="font-size:18px">${highlightHTML(item.en)}</div><button class="icon-btn small" data-say-model>${icons.sound}</button></div></div>
     </div>`));
     el.querySelector('[data-say-model]').addEventListener('click', () => { stop(); speak(item.en, { gender: g }); });
@@ -634,8 +617,11 @@ R['mine'] = (el, item, done) => {
     const found = foundWords(txt).includes(w.id);
     const mine = [...(w.mine || []).filter(x => x.text !== txt), { text: txt, d: Date.now() }].slice(-3);
     updateWord(w.id, { mine });
-    el.querySelectorAll('[data-save],[data-skip],[data-mic]').forEach(b => b.remove());
+    el.querySelectorAll('[data-save],[data-skip],[data-mic],[data-correct]').forEach(b => b.remove());
     field.setAttribute('readonly', '');
+    // Vérification automatique de la grammaire ; la correction remplace aussi la phrase gardée.
+    const out = el.querySelector('.correct-out');
+    if (out) showCorrection(out, txt, { setText: v => { field.value = v; updateWord(w.id, { mine: [...(state.words.get(w.id).mine || []).filter(x => x.text !== txt && x.text !== v), { text: v, d: Date.now() }].slice(-3) }); } });
     el.appendChild(h(`<div class="feedback ${found ? 'ok' : 'ko'}"><div class="verdict">${found ? t('Phrase enregistrée') : t('Phrase enregistrée, vérifie la forme')}</div>
       <div class="small">${found ? t('Elle reviendra dans tes révisions : tu devras la retrouver de mémoire.') : t('Je ne retrouve pas « {w} » tel quel. Compare avec l’exemple ; ta phrase reviendra quand même en révision.', { w: esc(w.en) })}</div></div>`));
     continueBtn(el, () => done({ ok: true, grade: found ? 2 : 1, used: found ? [w.id] : [] }));

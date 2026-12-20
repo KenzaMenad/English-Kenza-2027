@@ -274,18 +274,23 @@ export function listen({ onInterim, onFinal, onEnd, onError }) {
   r.lang = 'en-US';
   r.interimResults = true;
   r.continuous = false;
-  r.maxAlternatives = 1;
-  let finalText = '';
+  r.maxAlternatives = 3;
+  let finalText = '', alts = [], conf = 0;
   r.onresult = e => {
     let interim = '';
     for (let i = e.resultIndex; i < e.results.length; i++) {
-      const t = e.results[i][0].transcript;
-      if (e.results[i].isFinal) finalText += t; else interim += t;
+      const res = e.results[i];
+      const t = res[0].transcript;
+      if (res.isFinal) {
+        finalText += t;
+        conf = res[0].confidence || 0;
+        alts = [...res].map(a => a.transcript);
+      } else interim += t;
     }
     onInterim && onInterim((finalText + ' ' + interim).trim());
   };
   r.onerror = e => onError && onError(e.error);
-  r.onend = () => { onFinal && onFinal(finalText.trim()); onEnd && onEnd(); };
+  r.onend = () => { onFinal && onFinal(finalText.trim(), { alts: alts.length ? alts : [finalText.trim()], confidence: conf }); onEnd && onEnd(); };
   try { r.start(); } catch (e) { onError && onError('start'); return null; }
   return r;
 }

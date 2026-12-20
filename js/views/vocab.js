@@ -99,7 +99,8 @@ function detail(el, id) {
         ${w.exFr ? `<div class="small muted">${esc(w.exFr)}</div>` : ''}
         <div><div class="eyebrow">${t('Mes phrases')}</div>
           ${(w.mine || []).map((m, i) => `<div class="row" style="margin-top:6px;align-items:flex-start"><div style="flex:1">${highlightHTML(m.text)}</div><button class="icon-btn small" data-say-mine="${i}">${icons.sound}</button><button class="icon-btn small" data-del-mine="${i}" aria-label="${t('Supprimer')}">${icons.trash}</button></div>`).join('') || `<div class="small muted" style="margin-top:6px">${t('Écris une phrase sur ta vie avec ce mot : elle reviendra dans tes révisions.')}</div>`}
-          <form class="row" data-mine-form style="margin-top:10px"><input type="text" name="m" placeholder="${t('Ma phrase avec « {w} »…', { w: esc(w.en) })}" autocomplete="off" style="flex:1"><button class="btn small" type="submit">${t('Ajouter')}</button></form>
+          <div class="correct-wrap"><form class="row" data-mine-form style="margin-top:10px"><input type="text" name="m" placeholder="${t('Ma phrase avec « {w} »…', { w: esc(w.en) })}" autocomplete="off" style="flex:1"><button class="btn small" type="submit">${t('Ajouter')}</button></form>
+          <div style="margin-top:6px"><button class="btn quiet small corr-btn" type="button" data-correct>${icons.check} ${t('Corriger ma phrase')}</button></div><div class="correct-out"></div></div>
         </div>
       </div>
       <div class="card stack">

@@ -114,11 +114,13 @@ export function installWordClicks(lookupExtra) {
 
 // Bouton micro + zone de texte : dictée si disponible, sinon écriture.
 export function answerField({ placeholder = '', multiline = true } = {}) {
-  return `<div class="stack">
+  return `<div class="stack correct-wrap">
     <div class="row" style="align-items:flex-start">
       ${multiline ? `<textarea class="ans" rows="3" placeholder="${esc(placeholder)}" autocapitalize="sentences" spellcheck="false"></textarea>` : `<input type="text" class="ans" placeholder="${esc(placeholder)}" autocomplete="off" autocapitalize="off" spellcheck="false">`}
       <button class="icon-btn large mic" type="button" data-mic aria-label="${t('Répondre à voix haute')}" title="${t('Répondre à voix haute')}">${icons.mic}</button>
     </div>
     <div class="tiny muted mic-hint"></div>
+    <div><button class="btn quiet small corr-btn" type="button" data-correct>${icons.check} ${t('Corriger ma phrase')}</button></div>
+    <div class="correct-out"></div>
   </div>`;
 }

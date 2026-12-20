@@ -6,6 +6,7 @@ import { installWordClicks, closePopover } from './ui.js';
 import { lookupContent } from './content/index.js';
 import { loadVoices, stop } from './speech.js';
 import { invalidate } from './highlight.js';
+import './grammar.js';
 
 const NAV = [
   ['home', '#/', 'Accueil'],
