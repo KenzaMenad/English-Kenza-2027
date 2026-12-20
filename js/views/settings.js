@@ -104,20 +104,25 @@ export async function render(el) {
         <div class="small muted">${t('Une fois ouverte une première fois, l’application fonctionne hors ligne. La dictée vocale peut nécessiter une connexion selon le navigateur.')} ${sttSupported ? '' : t('La dictée n’est pas disponible sur ce navigateur.')}</div>
       </div>
     </div>
-    <p class="tiny muted" style="margin-top:32px">English 2027 · v1.0 · ${t('Données stockées localement (IndexedDB), aucune donnée envoyée à un serveur.')}</p>`;
+    <p class="tiny muted" style="margin-top:32px">English 2027 · version 29 · ${t('Données stockées localement (IndexedDB), aucune donnée envoyée à un serveur.')}</p>`;
 
   el.querySelector('[data-gsave]').addEventListener('click', async () => {
     const v = el.querySelector('[data-gkey]').value.trim();
     const st = el.querySelector('[data-gstate]');
     saveSettings({ geminiKey: v, geminiModel: '' });
     if (!v) { st.textContent = t('Clé supprimée : correction de base uniquement.'); return; }
-    st.textContent = t('Je teste la clé…');
+    const t0 = Date.now();
+    const tick = () => { st.textContent = t('Je teste la clé…') + ' ' + Math.round((Date.now() - t0) / 1000) + ' s'; };
+    tick();
+    const timer = setInterval(tick, 1000);
     try {
       const { pickModel, aiCorrect } = await import('../grammar.js');
-      await pickModel(true);
-      await aiCorrect('She go to work yesterday.');
+      const giveUp = new Promise((_, rej) => setTimeout(() => { const e = new Error('net'); e.detail = 'Google ne répond pas après 40 s'; rej(e); }, 40000));
+      await Promise.race([(async () => { await pickModel(true); await aiCorrect('She go to work yesterday.'); })(), giveUp]);
+      clearInterval(timer);
       st.textContent = t('Ça marche ! Correction par IA activée.') + ' ' + t('Modèle : {m}', { m: state.settings.geminiModel });
     } catch (e) {
+      clearInterval(timer);
       st.textContent = (e.message === 'key' ? t('Cette clé ne fonctionne pas. Vérifie que tu l’as copiée en entier.') : e.message === 'rate' ? t('Clé valide, mais la limite gratuite est atteinte pour l’instant. Réessaie plus tard.') : t('Impossible de joindre Google pour le moment. Vérifie ta connexion et réessaie.')) + (e.detail ? ` (${t('détail')} : ${e.detail.slice(0, 160)})` : '');
     }
   });
