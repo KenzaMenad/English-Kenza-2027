@@ -1,10 +1,11 @@
 import { esc, h, formatDate } from './util.js';
 import { icons } from './icons.js';
-import { state, addToManualQueue } from './store.js';
+import { state, addToManualQueue, addWord, wordId } from './store.js';
 import { status, STATUS_LABEL, successRate } from './srs.js';
 import { say } from './speech.js';
 import { t, lang } from './i18n.js';
-import { examplesFor } from './content/index.js';
+import { examplesFor, currentWeek, weekOfWord } from './content/index.js';
+import { wordInfo } from './grammar.js';
 
 export function toast(msg, ms = 2600) {
   document.querySelectorAll('.toast').forEach(x => x.remove());
@@ -29,8 +30,13 @@ export function modal({ title, body = '', actions = [{ label: t('Fermer'), value
       const b = e.target.closest('[data-i]');
       if (b) {
         const a = actions[+b.dataset.i];
-        if (a.validate && !a.validate(ov)) return;
-        close(typeof a.value === 'function' ? a.value(ov) : a.value);
+        if (b.disabled) return;
+        const finish = ok => { if (ok) close(typeof a.value === 'function' ? a.value(ov) : a.value); };
+        const v = a.validate ? a.validate(ov) : true;
+        if (v && typeof v.then === 'function') {
+          b.disabled = true;
+          v.then(finish, () => {}).finally(() => { b.disabled = false; });
+        } else finish(v);
       }
     });
     document.addEventListener('keydown', onKey);
@@ -49,50 +55,95 @@ export function statusLabel(st) { return t(STATUS_LABEL[st]); }
 let pop = null;
 export function closePopover() { if (pop) { pop.remove(); pop = null; } }
 
-export function wordPopover(anchor, wordOrEntry, { known = true } = {}) {
-  closePopover();
-  const w = wordOrEntry;
+function popoverDL(w, known) {
   const st = known && w.srs ? status(w) : null;
   const rate = known && w.total ? Math.round(successRate(w) * 100) + ' %' : null;
-  const el = h(`<div class="popover" role="dialog">
-    <div class="row between" style="align-items:flex-start">
-      <div>
-        <div class="term">${esc(w.en)}</div>
-        ${w.ipa ? `<div class="ipa">${esc(w.ipa)}</div>` : ''}
-      </div>
-      <button class="icon-btn small" data-say aria-label="${t('Écouter')}">${icons.sound}</button>
-    </div>
-    <dl>
-      ${w.fr ? `<dt>${t('Sens')}</dt><dd><b style="font-weight:500">${esc(w.fr)}</b></dd>` : ''}
+  const xs = examplesFor(w);
+  return `${w.fr ? `<dt>${t('Sens')}</dt><dd><b style="font-weight:500">${esc(w.fr)}</b></dd>` : ''}
       ${w.def ? `<dt>${t('Définition')}</dt><dd>${esc(w.def)}</dd>` : ''}
-      ${(() => { const xs = examplesFor(w); return xs.length ? `<dt>${xs.length > 1 ? t('Exemples') : t('Exemple')}</dt>${xs.map(x => `<dd class="italic">${esc(x.en)}${x.fr ? `<div class="tiny muted" style="font-style:normal">${esc(x.fr)}</div>` : ''}</dd>`).join('')}` : ''; })()}
+      ${w.use && !known ? `<dt>${t('Usage')}</dt><dd>${esc(t(w.use))}</dd>` : ''}
+      ${xs.length ? `<dt>${xs.length > 1 ? t('Exemples') : t('Exemple')}</dt><dd>${xs.map(x => `<div class="italic" style="margin-bottom:6px">${esc(x.en)}${x.fr ? `<div class="tiny muted" style="font-style:normal">${esc(x.fr)}</div>` : ''}</div>`).join('')}</dd>` : ''}
       ${known && w.addedAt ? `<dt>${t('Appris le')}</dt><dd>${formatDate(w.addedAt, lang())}</dd>` : ''}
-      ${st ? `<dt>${t('Maîtrise')}</dt><dd><span class="status-dot st-${st}"></span>${statusLabel(st)}${rate ? ` · ${rate}` : ''}</dd>` : ''}
-    </dl>
-    <div class="row" style="margin-top:16px; gap:8px">
-      ${known && w.id && state.words.has(w.id) ? `<a class="btn small ghost" href="#/vocab/${encodeURIComponent(w.id)}">${t('Fiche complète')}</a><button class="btn small ghost" data-queue>${t('Réviser')}</button>` : ''}
-      ${!known ? `<button class="btn small ghost" data-add>${t('Ajouter à mon dictionnaire')}</button>` : ''}
-    </div>
-  </div>`);
-  document.body.appendChild(el);
+      ${st ? `<dt>${t('Maîtrise')}</dt><dd><span class="status-dot st-${st}"></span>${statusLabel(st)}${rate ? ` · ${rate}` : ''}</dd>` : ''}`;
+}
+function placePopover(el, anchor) {
   const r = anchor.getBoundingClientRect();
   const pw = el.offsetWidth, ph = el.offsetHeight;
-  let left = Math.min(Math.max(12, r.left + r.width / 2 - pw / 2), window.innerWidth - pw - 12);
+  const left = Math.min(Math.max(12, r.left + r.width / 2 - pw / 2), window.innerWidth - pw - 12);
   let top = r.bottom + 10;
   if (top + ph > window.innerHeight - 12) top = Math.max(12, r.top - ph - 10);
   el.style.left = left + 'px';
   el.style.top = top + 'px';
+}
+
+export function wordPopover(anchor, wordOrEntry, { known = true } = {}) {
+  closePopover();
+  let w = wordOrEntry;
+  const el = h(`<div class="popover" role="dialog">
+    <div class="row between" style="align-items:flex-start">
+      <div>
+        <div class="term" data-term>${esc(w.en)}</div>
+        <div class="ipa" data-ipa>${w.ipa ? esc(w.ipa) : ''}</div>
+      </div>
+      <button class="icon-btn small" data-say aria-label="${t('Écouter')}">${icons.sound}</button>
+    </div>
+    <dl data-dl>${popoverDL(w, known)}</dl>
+    <div class="row wrap" data-actions style="margin-top:16px; gap:8px">
+      ${known && w.id && state.words.has(w.id) ? `<a class="btn small ghost" href="#/vocab/${encodeURIComponent(w.id)}">${t('Fiche complète')}</a><button class="btn small ghost" data-queue>${t('Réviser')}</button>` : ''}
+    </div>
+  </div>`);
+  document.body.appendChild(el);
+  placePopover(el, anchor);
   el.querySelector('[data-say]').addEventListener('click', () => say(w.en));
   el.querySelector('[data-queue]')?.addEventListener('click', () => { addToManualQueue(w.id); toast(t('Ajouté aux révisions du jour')); closePopover(); });
-  el.querySelector('[data-add]')?.addEventListener('click', () => { closePopover(); import('./views/vocab.js').then(m => m.openWordForm({ en: w.en, fr: w.fr || '', def: w.def || '', ex: w.ex || '', ipa: w.ipa || '', use: w.use || '' })); });
   pop = el;
   say(w.en);
+  if (known) return;
+
+  // Mot pas encore dans le dictionnaire : traduction automatique + ajout en un geste.
+  const dl = el.querySelector('[data-dl]'), actions = el.querySelector('[data-actions]');
+  const sentence = (anchor.closest('.en, p, .story, li')?.textContent || '').trim().slice(0, 300);
+  const fromProgram = !!w.fr;
+  const addedView = word => {
+    actions.innerHTML = `<span class="small" style="align-self:center">✓ ${t('Dans ton dictionnaire')}</span><a class="btn small ghost" href="#/vocab/${encodeURIComponent(word.id)}">${t('Voir la fiche')}</a>`;
+  };
+  const showAdd = () => {
+    const ex = state.words.get(wordId(w.en));
+    if (ex) return addedView(ex);
+    actions.innerHTML = `<button class="btn small" data-add>${icons.plus} ${t('Ajouter à mon vocabulaire')}</button>`;
+    actions.querySelector('[data-add]').addEventListener('click', () => {
+      const wk = currentWeek();
+      const word = addWord({ ...w, ex: (w.ex || '').replace(/\[|\]/g, ''), theme: fromProgram ? w.theme : 'Mes mots', week: fromProgram ? undefined : wk }, fromProgram ? 'dialogue' : 'custom');
+      toast(t('Ajouté à ton vocabulaire · Semaine {n}', { n: weekOfWord(word) || wk }));
+      addedView(word);
+      placePopover(el, anchor);
+    });
+  };
+  if (fromProgram) { showAdd(); placePopover(el, anchor); return; }
+  dl.innerHTML = `<dd class="muted small" data-loading>${t('Traduction en cours…')}</dd>`;
+  actions.innerHTML = '';
+  placePopover(el, anchor);
+  wordInfo(w.en, { sentence }).then(info => {
+    if (pop !== el) return;
+    w = { ...info };
+    el.querySelector('[data-term]').textContent = w.en;
+    el.querySelector('[data-ipa]').textContent = w.ipa || '';
+    dl.innerHTML = popoverDL(w, false) + (!info.ai ? `<dd class="tiny muted">${t('Traduction simple. Ajoute ta clé IA gratuite (Paramètres) pour avoir aussi l’explication et 2 exemples.')}</dd>` : '');
+    showAdd();
+    placePopover(el, anchor);
+  }).catch(e => {
+    if (pop !== el) return;
+    dl.innerHTML = `<dd class="small">${t('Impossible de traduire ce mot pour le moment (pas de connexion ?).')}</dd>`;
+    actions.innerHTML = `<button class="btn small ghost" data-manual>${t('Ajouter quand même')}</button>`;
+    actions.querySelector('[data-manual]').addEventListener('click', () => { closePopover(); import('./views/vocab.js').then(m => m.openWordForm({ en: w.en })); });
+    placePopover(el, anchor);
+  });
 }
 
 // Délégation globale : clic sur un mot souligné ou un mot cliquable.
 export function installWordClicks(lookupExtra) {
   document.addEventListener('click', e => {
-    if (pop && !pop.contains(e.target) && !e.target.closest('.known, .w')) closePopover();
+    if (pop && e.target.isConnected && !pop.contains(e.target) && !e.target.closest('.known, .w')) closePopover();
     const k = e.target.closest('.known');
     if (k) {
       const w = state.words.get(k.dataset.word);
@@ -102,6 +153,8 @@ export function installWordClicks(lookupExtra) {
     const wEl = e.target.closest('.w');
     if (wEl) {
       const term = wEl.dataset.term;
+      const mine = state.words.get(wordId(term));
+      if (mine) return wordPopover(wEl, mine);
       const extra = lookupExtra(term);
       wordPopover(wEl, extra || { en: term }, { known: false });
     }

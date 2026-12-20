@@ -7,12 +7,91 @@ import { modal, toast, confirmModal, statusLabel } from '../ui.js';
 import { say } from '../speech.js';
 import { highlightHTML } from '../highlight.js';
 import { clean } from '../exercises.js';
-import { examplesFor } from '../content/index.js';
+import { examplesFor, allWeeks, weekVocab, currentWeek, weekOfWord } from '../content/index.js';
+import { wordInfo } from '../grammar.js';
 
 const STATUSES = ['all', 'new', 'learning', 'review', 'mastered'];
-let filters = { q: '', status: 'all', theme: 'all', sort: 'recent' };
+let filters = { q: '', status: 'all', theme: 'all', sort: 'recent', view: 'weeks' };
 
-export function render(el, [id]) {
+function wordRow(w) {
+  const st = status(w);
+  const r = successRate(w);
+  return `<a class="list-item" href="#/vocab/${encodeURIComponent(w.id)}">
+        <span class="status-dot st-${st}" title="${statusLabel(st)}"></span>
+        <div class="grow"><div class="title">${esc(w.en)}</div><div class="sub">${esc(w.fr)}</div></div>
+        <span class="tiny muted" style="text-align:right">${esc(t(w.theme))}<br>${r === null ? t('jamais révisé') : Math.round(r * 100) + ' %'}</span>
+      </a>`;
+}
+
+// Mots regroupés par semaine : ceux du programme + ceux que Kenza a ajoutés cette semaine-là.
+function weekGroups() {
+  const groups = new Map(allWeeks().map(w => [w.week, { week: w.week, theme: w.theme, program: weekVocab(w.week), mine: [] }]));
+  const other = [];
+  const progIds = new Set(allWeeks().flatMap(w => weekVocab(w.week).map(v => wordId(v.en))));
+  state.words.forEach(w => {
+    if (progIds.has(w.id)) return;
+    const wk = weekOfWord(w);
+    if (wk && groups.has(wk)) groups.get(wk).mine.push(w);
+    else if (wk) { groups.set(wk, { week: wk, theme: '', program: [], mine: [w] }); }
+    else other.push(w);
+  });
+  return { list: [...groups.values()].sort((a, b) => a.week - b.week), other };
+}
+function groupStats(g) {
+  const inDict = g.program.map(v => state.words.get(wordId(v.en))).filter(Boolean).concat(g.mine);
+  const total = g.program.length + g.mine.length;
+  const mastered = inDict.filter(w => status(w) === 'mastered').length;
+  return { total, inDict, mastered };
+}
+
+function weeksView(el) {
+  const { list, other } = weekGroups();
+  const cur = currentWeek();
+  el.innerHTML = list.map(g => {
+    const { total, inDict, mastered } = groupStats(g);
+    const started = inDict.length > 0;
+    return `<a class="card week-card ${g.week === cur ? 'tone-teal current' : 'tone-auto'} ${started || g.week <= cur ? '' : 'later'}" href="#/vocab/week/${g.week}">
+      <div class="row between" style="align-items:flex-start"><div class="eyebrow">${t('Semaine {n}', { n: g.week })}${g.week === cur ? ' · ' + t('en cours') : ''}</div><span class="tiny muted">${t('{n} mots', { n: total })}</span></div>
+      <div class="serif week-title">${esc(t(g.theme || 'Mes mots'))}</div>
+      <div class="progress" style="margin-top:12px"><i style="width:${total ? Math.round(mastered / total * 100) : 0}%"></i></div>
+      <div class="tiny muted" style="margin-top:8px">${started ? t('{a} appris · {m} maîtrisés', { a: inDict.length, m: mastered }) : (g.week <= cur ? t('À découvrir dans ta séance Discover') : t('Pas encore commencée'))}${g.mine.length ? ' · ' + t('{n} ajoutés par toi', { n: g.mine.length }) : ''}</div>
+    </a>`;
+  }).join('') + (other.length ? `<a class="card week-card tone-auto" href="#/vocab/week/autres">
+      <div class="eyebrow">${t('Autres mots')}</div><div class="serif week-title">${t('Mes mots')}</div>
+      <div class="tiny muted" style="margin-top:8px">${t('{n} mots', { n: other.length })}</div></a>` : '');
+}
+
+function weekPage(el, key) {
+  el.classList.add('wide');
+  const { list, other } = weekGroups();
+  const g = key === 'autres' ? { week: null, theme: 'Mes mots', program: [], mine: other } : list.find(x => x.week === +key);
+  if (!g) { location.hash = '#/vocab'; return; }
+  const { total, inDict, mastered } = groupStats(g);
+  const pending = g.program.filter(v => !state.words.has(wordId(v.en)));
+  const known = g.program.map(v => state.words.get(wordId(v.en))).filter(Boolean);
+  el.innerHTML = `
+    <a class="btn quiet" href="#/vocab" style="padding-left:0">${icons.back} ${t('Vocabulaire')}</a>
+    <div class="row between wrap" style="margin-top:12px">
+      <div><div class="eyebrow">${g.week ? t('Semaine {n}', { n: g.week }) : t('Autres mots')}</div><h1>${esc(t(g.theme || 'Mes mots'))}</h1></div>
+      <button class="btn" data-add>${icons.plus} ${t('Ajouter un mot')}</button>
+    </div>
+    <p class="lead">${t('{t} mots à apprendre cette semaine · {a} déjà dans tes révisions · {m} maîtrisés', { t: total, a: inDict.length, m: mastered })}</p>
+    <div class="progress section" style="margin-top:16px"><i style="width:${total ? Math.round(mastered / total * 100) : 0}%"></i></div>
+    ${inDict.length ? `<div class="row wrap section" style="margin-top:20px"><button class="btn ghost" data-revise>${t('Réviser les mots de cette semaine')} ${icons.arrow}</button></div>` : ''}
+    ${g.program.length ? `<h2 class="section" style="margin-top:32px">${t('Mots du programme')}</h2>
+    <div class="list">${known.map(wordRow).join('')}${pending.map(v => `<div class="list-item pending">
+        <span class="status-dot" style="background:var(--sand)"></span>
+        <div class="grow"><div class="title">${esc(v.en)}</div><div class="sub">${esc(v.fr)}</div></div>
+        <span class="tiny muted" style="text-align:right">${t('à découvrir')}</span>
+      </div>`).join('')}</div>` : ''}
+    <h2 class="section" style="margin-top:32px">${t('Mots que j’ai ajoutés')}</h2>
+    <div class="list">${g.mine.length ? g.mine.sort((a, b) => (b.addedAt || '').localeCompare(a.addedAt || '')).map(wordRow).join('') : `<div class="empty small">${t('Touche un mot dans un dialogue ou utilise « Ajouter un mot » : il sera rangé ici, traduit automatiquement.')}</div>`}</div>`;
+  el.querySelector('[data-add]').addEventListener('click', () => openWordForm({ week: g.week || undefined }).then(v => v && weekPage(el, key)));
+  el.querySelector('[data-revise]')?.addEventListener('click', () => { inDict.forEach(w => addToManualQueue(w.id)); location.hash = '#/review'; });
+}
+
+export function render(el, [id, sub]) {
+  if (id === 'week') return weekPage(el, sub);
   if (id) return detail(el, id);
   el.classList.add('wide');
   const themes = [...new Set([...state.words.values()].map(w => w.theme))].sort();
@@ -21,7 +100,13 @@ export function render(el, [id]) {
       <div><div class="eyebrow">${t('Mon dictionnaire personnel')}</div><h1>${t('Vocabulaire')}</h1></div>
       <button class="btn" data-add>${icons.plus} ${t('Ajouter un mot')}</button>
     </div>
-    <p class="lead">${t('Tous les mots et expressions découverts sont enregistrés ici automatiquement, avec leur historique de révision.')}</p>
+    <p class="lead">${t('Tes mots sont rangés par semaine : ceux du programme et ceux que tu ajoutes toi-même.')}</p>
+    <div class="filters section" style="margin-top:20px">
+      <button class="chip ${filters.view === 'weeks' ? 'on' : ''}" data-view="weeks">${t('Par semaine')}</button>
+      <button class="chip ${filters.view === 'all' ? 'on' : ''}" data-view="all">${t('Tous les mots')}</button>
+    </div>
+    <div class="grid two section" data-weeks style="margin-top:16px"></div>
+    <div data-allwrap>
     <div class="section stack" style="margin-top:28px">
       <div class="search-row">
         <input type="search" data-q placeholder="${t('Rechercher en anglais ou en français')}" value="${esc(filters.q)}">
@@ -34,7 +119,15 @@ export function render(el, [id]) {
       </div>
       <div class="filters">${STATUSES.map(s => `<button class="chip ${filters.status === s ? 'on' : ''}" data-status="${s}">${s === 'all' ? t('Tous') : `<span class="status-dot st-${s}"></span>${statusLabel(s)}`}</button>`).join('')}</div>
     </div>
-    <div class="list section" data-list style="margin-top:12px"></div>`;
+    <div class="list section" data-list style="margin-top:12px"></div>
+    </div>`;
+  const weeksEl = el.querySelector('[data-weeks]'), allWrap = el.querySelector('[data-allwrap]');
+  const showView = () => {
+    weeksEl.hidden = filters.view !== 'weeks'; allWrap.hidden = filters.view === 'weeks';
+    el.querySelectorAll('[data-view]').forEach(x => x.classList.toggle('on', x.dataset.view === filters.view));
+    if (filters.view === 'weeks') weeksView(weeksEl);
+  };
+  el.querySelectorAll('[data-view]').forEach(b => b.addEventListener('click', () => { filters.view = b.dataset.view; showView(); }));
 
   const list = el.querySelector('[data-list]');
   const draw = () => {
@@ -52,15 +145,7 @@ export function render(el, [id]) {
       list.innerHTML = `<div class="empty"><div class="serif">${t('Ton dictionnaire est encore vide')}</div><p>${t('Commence ta première séance Discover : les mots s’ajouteront automatiquement.')}</p><a class="btn" href="#/program">${t('Mon programme')}</a></div>`;
       return;
     }
-    list.innerHTML = words.length ? words.map(w => {
-      const st = status(w);
-      const r = successRate(w);
-      return `<a class="list-item" href="#/vocab/${encodeURIComponent(w.id)}">
-        <span class="status-dot st-${st}" title="${statusLabel(st)}"></span>
-        <div class="grow"><div class="title">${esc(w.en)}</div><div class="sub">${esc(w.fr)}</div></div>
-        <span class="tiny muted" style="text-align:right">${esc(t(w.theme))}<br>${r === null ? t('jamais révisé') : Math.round(r * 100) + ' %'}</span>
-      </a>`;
-    }).join('') : `<div class="empty small">${t('Aucun mot ne correspond à ces filtres.')}</div>`;
+    list.innerHTML = words.length ? words.map(wordRow).join('') : `<div class="empty small">${t('Aucun mot ne correspond à ces filtres.')}</div>`;
   };
   draw();
   el.querySelector('[data-q]').addEventListener('input', e => { filters.q = e.target.value; draw(); });
@@ -72,6 +157,7 @@ export function render(el, [id]) {
     draw();
   }));
   el.querySelector('[data-add]').addEventListener('click', () => openWordForm({}).then(() => render(el, [])));
+  showView();
 }
 
 function detail(el, id) {
@@ -141,11 +227,34 @@ function detail(el, id) {
 
 export function openWordForm(prefill = {}, existingId = null) {
   const f = (name, label, value = '', ph = '', area = false) => `<label class="field">${label}${area ? `<textarea name="${name}" rows="2" placeholder="${esc(ph)}">${esc(value)}</textarea>` : `<input type="text" name="${name}" value="${esc(value)}" placeholder="${esc(ph)}" autocomplete="off">`}</label>`;
+  let extra = { exFr: prefill.exFr || '', ex2Fr: prefill.ex2Fr || '', use: prefill.use || '' };
+  let filledFor = prefill.fr ? (prefill.en || '').trim().toLowerCase() : '';
+  let busy = null;
+  const fill = async (ov, force = false) => {
+    const enEl = ov.querySelector('[name=en]'), st = ov.querySelector('[data-fillstate]');
+    const en = enEl.value.trim();
+    if (!en) { if (force) toast(t('Écris d’abord le mot en anglais.')); return false; }
+    if (!force && filledFor === en.toLowerCase()) return true;
+    if (busy) return busy;
+    st.textContent = t('Traduction en cours…');
+    busy = wordInfo(en).then(info => {
+      const set = (n, v) => { const x = ov.querySelector(`[name=${n}]`); if (v && (force || !x.value.trim() || n === 'fr')) x.value = v; };
+      if (info.ai && info.en && info.en.toLowerCase() !== en.toLowerCase() && !existingId) enEl.value = info.en;
+      ['fr', 'def', 'ipa', 'ex', 'ex2'].forEach(n => set(n, info[n]));
+      extra = { exFr: info.exFr || '', ex2Fr: info.ex2Fr || '', use: info.use || extra.use };
+      filledFor = enEl.value.trim().toLowerCase();
+      st.textContent = info.ai ? t('Rempli automatiquement. Tu peux tout modifier.') : t('Traduction simple. Ajoute ta clé IA gratuite (Paramètres) pour avoir aussi l’explication et 2 exemples.');
+      return true;
+    }).catch(() => { st.textContent = t('Impossible de traduire ce mot pour le moment (pas de connexion ?).'); return false; })
+      .finally(() => { busy = null; });
+    return busy;
+  };
   return modal({
     title: existingId ? t('Modifier le mot') : t('Ajouter un mot ou une expression'),
     body: `<form class="stack" onsubmit="return false">
       ${f('en', t('Anglais *'), prefill.en, 'e.g. figure out')}
-      ${f('fr', t('Traduction française *'), prefill.fr, 'ex. trouver, comprendre')}
+      <div class="row wrap" style="gap:10px;align-items:center"><button type="button" class="btn small" data-fill>${icons.bolt} ${t('Traduire et compléter')}</button><span class="tiny muted" data-fillstate>${t('La traduction, l’explication et 2 exemples se remplissent tout seuls.')}</span></div>
+      ${f('fr', t('Traduction française'), prefill.fr, t('se remplit automatiquement'))}
       ${f('def', t('Définition ou explication'), prefill.def, 'To find the answer after thinking.')}
       ${f('ipa', t('Prononciation (phonétique)'), prefill.ipa, '/ˌfɪɡjɚ ˈaʊt/')}
       ${f('ex', t('Exemple de phrase 1'), clean(prefill.ex), 'I can’t figure out this problem.', true)}
@@ -156,21 +265,35 @@ export function openWordForm(prefill = {}, existingId = null) {
       { label: t('Annuler'), value: null },
       {
         label: existingId ? t('Enregistrer') : t('Ajouter'),
-        validate: ov => {
-          const en = ov.querySelector('[name=en]').value.trim(), fr = ov.querySelector('[name=fr]').value.trim();
-          if (!en || !fr) { toast(t('L’anglais et la traduction sont nécessaires.')); return false; }
-          if (!existingId && state.words.has(wordId(en))) { toast(t('Ce mot est déjà dans ton dictionnaire.')); return false; }
+        validate: async ov => {
+          const en = ov.querySelector('[name=en]').value.trim();
+          if (!en) { toast(t('Écris le mot en anglais.')); return false; }
+          if (!ov.querySelector('[name=fr]').value.trim()) await fill(ov);
+          if (!ov.querySelector('[name=fr]').value.trim()) { toast(t('Traduction impossible pour le moment : écris-la toi-même ou réessaie plus tard.')); return false; }
+          const en2 = ov.querySelector('[name=en]').value.trim();
+          if (!existingId && state.words.has(wordId(en2))) { toast(t('Ce mot est déjà dans ton dictionnaire.')); return false; }
           return true;
         },
         value: ov => {
           const get = n => ov.querySelector(`[name=${n}]`).value.trim();
           const data = { en: get('en'), fr: get('fr'), def: get('def'), ipa: get('ipa'), ex: get('ex'), ex2: get('ex2'), theme: get('theme') || t('Mes mots') };
-          if (existingId) { updateWord(existingId, data); toast(t('Mot mis à jour')); }
-          else { addWord({ ...data, use: prefill.use || '' }); toast(t('Ajouté à ton dictionnaire')); }
+          const w0 = existingId ? state.words.get(existingId) : null;
+          data.exFr = w0 && w0.ex === data.ex ? w0.exFr : (extra.exFr && filledFor === data.en.toLowerCase() ? extra.exFr : (data.ex === prefill.ex ? prefill.exFr || '' : ''));
+          data.ex2Fr = w0 && w0.ex2 === data.ex2 ? w0.ex2Fr : (extra.ex2Fr && filledFor === data.en.toLowerCase() ? extra.ex2Fr : (data.ex2 === prefill.ex2 ? prefill.ex2Fr || '' : ''));
+          if (existingId) { if (extra.use && !w0.use) data.use = extra.use; updateWord(existingId, data); toast(t('Mot mis à jour')); }
+          else {
+            const wk = prefill.week || currentWeek();
+            addWord({ ...data, use: extra.use || prefill.use || '', week: wk });
+            toast(t('Ajouté à ton vocabulaire · Semaine {n}', { n: wk }));
+          }
           return data;
         },
       },
     ],
-    onMount: ov => setTimeout(() => ov.querySelector(prefill.en ? '[name=fr]' : '[name=en]')?.focus(), 50),
+    onMount: ov => {
+      ov.querySelector('[data-fill]').addEventListener('click', () => fill(ov, true));
+      ov.querySelector('[name=en]').addEventListener('change', () => { if (!ov.querySelector('[name=fr]').value.trim() || !existingId) fill(ov); });
+      setTimeout(() => ov.querySelector('[name=en]')?.focus(), 50);
+    },
   });
 }

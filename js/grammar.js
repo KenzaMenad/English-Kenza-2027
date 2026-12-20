@@ -240,3 +240,41 @@ document.addEventListener('click', e => {
 });
 
 export const correctButtonHTML = () => `<button class="btn quiet small corr-btn" type="button" data-correct>${icons.check || ''} ${t('Corriger ma phrase')}</button>`;
+
+// Fiche complète d'un mot ajouté par Kenza : traduction, explication, 2 exemples.
+const wordCache = new Map();
+export async function aiWordInfo(term, { sentence = '' } = {}) {
+  const k = term.toLowerCase().trim() + '|' + sentence;
+  if (wordCache.has(k)) return wordCache.get(k);
+  const fr = (state.settings.lang || 'fr') !== 'en';
+  const prompt = `You are an American English teacher for a French speaker (B1). She wants to learn this word or expression: """${term.trim()}"""
+${sentence ? `She saw it in this sentence: """${sentence}""" (give the meaning used there).\n` : ''}If it is an inflected form (e.g. "went", "kids", "figured"), use the dictionary form, unless it is part of a common expression in the sentence (then give the expression, e.g. "figure out"). Fix obvious spelling mistakes.
+Reply ONLY with JSON: {"en": "the word or expression to learn", "fr": "short French translation (1 to 3 options, comma-separated)", "def": "a simple English definition (max 15 words)", "ipa": "American IPA between slashes", "use": "one short usage note ${fr ? 'in French (tutoiement)' : 'in English'}: when natives use it, register, common trap for French speakers", "ex": "a natural everyday American example sentence", "exFr": "its French translation", "ex2": "a second, different example sentence", "ex2Fr": "its French translation"}`;
+  const j = await generate(prompt);
+  const raw = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
+  const m = raw.match(/\{[\s\S]*\}/);
+  if (!m) { const err = new Error('http'); err.detail = 'réponse illisible'; throw err; }
+  const res = JSON.parse(m[0]);
+  const out = {};
+  ['en', 'fr', 'def', 'ipa', 'use', 'ex', 'exFr', 'ex2', 'ex2Fr'].forEach(f => { out[f] = typeof res[f] === 'string' ? res[f].trim() : ''; });
+  if (!out.en) out.en = term.trim();
+  wordCache.set(k, out);
+  return out;
+}
+// Sans clé : traduction seule via un service gratuit (MyMemory).
+export async function freeTranslate(term) {
+  const r = await fetch('https://api.mymemory.translated.net/get?langpair=en|fr&q=' + encodeURIComponent(term.trim()));
+  if (!r.ok) throw new Error('net');
+  const j = await r.json();
+  const fr = (j.responseData?.translatedText || '').trim();
+  if (!fr || fr.toLowerCase() === term.trim().toLowerCase()) throw new Error('none');
+  return fr;
+}
+// Ce qu'on peut obtenir pour un mot : fiche IA si une clé existe, sinon traduction simple.
+export async function wordInfo(term, opts = {}) {
+  if (hasAI()) {
+    try { return { ...(await aiWordInfo(term, opts)), ai: true }; }
+    catch (e) { try { return { en: term.trim(), fr: await freeTranslate(term), ai: false, aiError: e }; } catch { throw e; } }
+  }
+  return { en: term.trim(), fr: await freeTranslate(term), ai: false };
+}

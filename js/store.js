@@ -84,6 +84,8 @@ export function addWord(entry, source = 'custom') {
     ex: entry.ex || '',
     exFr: entry.exFr || '',
     ex2: entry.ex2 || '',
+    ex2Fr: entry.ex2Fr || '',
+    ...(entry.week ? { week: entry.week } : {}),
     theme: entry.theme || 'Mes mots',
     match: entry.match || null,
     source,

@@ -59,6 +59,30 @@ export function weekVocab(week) {
   return w ? w.discover.vocab.map(v => ({ ...v, theme: w.theme })) : [];
 }
 
+// Semaine en cours du programme (celle de la prochaine séance, sinon la dernière).
+export function currentWeek() {
+  const n = nextSession();
+  if (n) return n.week;
+  const ws = allWeeks();
+  return ws.length ? ws[ws.length - 1].week : 1;
+}
+// Semaine à laquelle appartient un mot du dictionnaire.
+let weekIdx = null, weekIdxSize = -1;
+export function weekOfWord(w) {
+  if (w.week) return w.week;
+  const ws = allWeeks();
+  if (!weekIdx || weekIdxSize !== ws.length) {
+    weekIdx = new Map(); weekIdxSize = ws.length;
+    ws.forEach(x => x.discover.vocab.forEach(v => { const k = v.en.toLowerCase(); if (!weekIdx.has(k)) weekIdx.set(k, x.week); }));
+  }
+  const hit = weekIdx.get((w.en || '').toLowerCase());
+  if (hit) return hit;
+  const m = /^w(\d+)-/.exec(w.source || '');
+  if (m) return +m[1];
+  const s = w.source && sessionById(w.source);
+  return s ? s.week : null;
+}
+
 // Recherche d'une entrée de contenu (pour un mot cliqué dans un dialogue)
 export function lookupContent(term) {
   const t = term.toLowerCase().replace(/[’]/g, "'");
