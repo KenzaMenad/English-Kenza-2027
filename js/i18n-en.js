@@ -888,4 +888,6 @@ export const EN = {
   "Réécouter lentement": "Listen again slowly",
   "Garder cette phrase": "Keep this sentence",
   "Phrase gardée": "Sentence kept",
+  "Tu reprends là où tu t’étais arrêtée.": "Picking up where you left off.",
+  "Reprendre où j’en étais": "Resume where I left off",
 };

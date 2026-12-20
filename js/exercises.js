@@ -657,18 +657,36 @@ R['mine-recall'] = (el, item, done) => {
 };
 
 // ---------- Exécution d'une série ----------
-export function runExercises(container, items, { title, eyebrow, onFinish, onExit }) {
-  const queue = items.slice();
+// Progression enregistrée : on reprend une série d'exercices là où on l'a laissée (7 jours max).
+const SAVE_PREFIX = 'e27-progress-';
+const SAVE_MAX_AGE = 7 * 86400000;
+export function savedProgress(key) {
+  if (!key) return null;
+  try {
+    const p = JSON.parse(localStorage.getItem(SAVE_PREFIX + key) || 'null');
+    if (!p || !Array.isArray(p.queue) || Date.now() - p.d > SAVE_MAX_AGE || p.index >= p.queue.length) return null;
+    return p;
+  } catch (e) { return null; }
+}
+export function clearProgress(key) { try { localStorage.removeItem(SAVE_PREFIX + key); } catch (e) { /* */ } }
+function writeProgress(key, p) { try { localStorage.setItem(SAVE_PREFIX + key, JSON.stringify({ ...p, d: Date.now() })); } catch (e) { /* */ } }
+
+export function runExercises(container, items, { title, eyebrow, onFinish, onExit, saveKey, fresh = false }) {
+  if (fresh) clearProgress(saveKey);
+  const saved = savedProgress(saveKey);
+  const queue = saved ? saved.queue : items.slice();
   const requeued = new Set();
-  let index = 0, correct = 0, scored = 0;
-  const started = Date.now();
+  let index = saved ? saved.index : 0, correct = saved ? saved.correct : 0, scored = saved ? saved.scored : 0;
+  const started = Date.now() - (saved ? (saved.ms || 0) : 0);
   container.innerHTML = `<div class="session-head">
       <button class="icon-btn" data-exit aria-label="${t('Quitter')}">${icons.close}</button>
       <div class="progress"><i style="width:0%"></i></div>
       <span class="small muted count"></span>
     </div>
     ${title ? `<div class="eyebrow">${esc(eyebrow || '')}</div><div class="h2" style="margin-bottom:28px">${esc(title)}</div>` : ''}
+    ${saved ? `<div class="notice resume-note row between" style="margin-bottom:16px;align-items:center;gap:12px"><span class="small">${t('Tu reprends là où tu t’étais arrêtée.')}</span><button class="btn quiet small" type="button" data-restart>${icons.restart || ''} ${t('Recommencer')}</button></div>` : ''}
     <div class="ex-host"></div>`;
+  container.querySelector('[data-restart]')?.addEventListener('click', () => { stop(); runExercises(container, items, { title, eyebrow, onFinish, onExit, saveKey, fresh: true }); });
   const host = container.querySelector('.ex-host');
   const bar = container.querySelector('.progress i');
   const count = container.querySelector('.count');
@@ -679,6 +697,7 @@ export function runExercises(container, items, { title, eyebrow, onFinish, onExi
     count.textContent = `${Math.min(index + 1, queue.length)} / ${queue.length}`;
     if (index >= queue.length) {
       stop();
+      clearProgress(saveKey);
       onFinish && onFinish({ correct, scored, minutes: Math.max(1, Math.round((Date.now() - started) / 60000)) });
       return;
     }
@@ -704,6 +723,8 @@ export function runExercises(container, items, { title, eyebrow, onFinish, onExi
         queue.splice(Math.min(queue.length, index + 4), 0, again);
       }
       index++;
+      if (saveKey) writeProgress(saveKey, { queue, index, correct, scored, ms: Date.now() - started });
+      if (index > 1) container.querySelector('.resume-note')?.remove();
       step();
     });
   };

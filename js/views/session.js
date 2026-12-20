@@ -6,7 +6,7 @@ import { t } from '../i18n.js';
 import { highlightHTML } from '../highlight.js';
 import { DialoguePlayer, playbackProgress, say, stop, loadVoices, hasUSVoice, ttsSupported, hasRecording, preload, sttSupported } from '../speech.js';
 import { scoreBox } from '../pronounce.js';
-import { runExercises, itemForWord, clean } from '../exercises.js';
+import { runExercises, itemForWord, clean, savedProgress } from '../exercises.js';
 import { priority, stage } from '../srs.js';
 import { wordId } from '../store.js';
 import { ART, cover, sceneFor } from '../illustrations.js';
@@ -81,7 +81,10 @@ function discover(el, s) {
     </div>
     <div class="steps-nav">${steps.map((x, i) => `<span class="${i === step ? 'on' : ''}">${x}</span>`).join('')}</div>`;
 
-  const go = n => { if (player) { player.destroy(); player = null; } step = n; draw(); window.scrollTo(0, 0); };
+  // L'étape en cours est enregistrée : en revenant sur la séance, on retrouve la même étape.
+  const stepKey = 'e27-step-' + s.id;
+  try { const sv = JSON.parse(localStorage.getItem(stepKey) || 'null'); if (sv && Date.now() - sv.d < 7 * 86400000) step = sv.step || 0; } catch (e) { /* */ }
+  const go = n => { if (player) { player.destroy(); player = null; } step = n; try { localStorage.setItem(stepKey, JSON.stringify({ step: n, d: Date.now() })); } catch (e) { /* */ } draw(); window.scrollTo(0, 0); };
 
   function draw() {
     if (step === 0) {
@@ -347,9 +350,9 @@ function discover(el, s) {
     sample(ids.filter(id => !(state.words.get(id).mine || []).length), 2).forEach(id => items.push({ kind: 'mine', wordId: id }));
     el.innerHTML = '';
     runExercises(el, items, {
-      eyebrow: t('Vérification'), title: t('Premiers rappels'),
+      eyebrow: t('Vérification'), title: t('Premiers rappels'), saveKey: s.id + '-check',
       onExit: () => go(2),
-      onFinish: r => finishScreen(el, s, { ...r, minutes: Math.max(r.minutes, Math.round((Date.now() - started) / 60000)), added }),
+      onFinish: r => { try { localStorage.removeItem(stepKey); } catch (e) { /* */ } finishScreen(el, s, { ...r, minutes: Math.max(r.minutes, Math.round((Date.now() - started) / 60000)), added }); },
     });
   }
 
@@ -434,6 +437,8 @@ function buildSpeak(s) {
 function practice(el, s) {
   const kind = KINDS[s.kind];
   const added = ensureWeekWords(s);
+  const saveKey = s.id + '-practice';
+  const saved = savedProgress(saveKey);
   const intro = s.kind === 'remember'
     ? t('Objectif : retrouver les mots sans les relire. Réponds d’abord de mémoire, l’aide ne vient qu’ensuite. Les exercices ratés reviennent plus loin dans la séance.')
     : t('Objectif : utiliser les mots spontanément. Réponds à voix haute avec le micro si ton navigateur le permet, sinon écris ta réponse, puis compare avec une formulation naturelle.');
@@ -443,14 +448,19 @@ function practice(el, s) {
     <p class="lead">${intro}</p>
     ${added ? `<div class="notice" style="margin-top:20px">${t('Les {n} mots de la séance Discover ont été ajoutés à ton dictionnaire pour cette séance.', { n: added })}</div>` : ''}
     <div class="row wrap" style="margin-top:24px"><span class="tag">≈ ${state.settings.duration} min</span>${s.kind === 'remember' ? `<span class="tag">${t('Rappel actif')}</span><span class="tag">${t('Révisions intégrées')}</span>` : `<span class="tag">${t('Micro ou écrit')}</span><span class="tag">${t('Dialogue interactif')}</span>`}</div>
-    <div class="row" style="margin-top:32px"><button class="btn" data-start>${t('Commencer')} ${icons.arrow}</button></div>`;
-  el.querySelector('[data-start]').addEventListener('click', () => {
+    <div class="row" style="margin-top:32px">${saved
+      ? `<button class="btn" data-start>${t('Reprendre où j’en étais')} (${saved.index + 1}/${saved.queue.length}) ${icons.arrow}</button><button class="btn ghost" data-fresh>${t('Recommencer')}</button>`
+      : `<button class="btn" data-start>${t('Commencer')} ${icons.arrow}</button>`}</div>`;
+  const start = fresh => {
     const items = s.kind === 'remember' ? buildRemember(s) : buildSpeak(s);
     runExercises(el, items, {
+      saveKey, fresh,
       eyebrow: `${kind.label} · ${t(s.weekObj.theme)}`,
       onExit: () => { location.hash = '#/program'; },
       onFinish: r => finishScreen(el, s, r),
     });
-  });
+  };
+  el.querySelector('[data-start]').addEventListener('click', () => start(false));
+  el.querySelector('[data-fresh]')?.addEventListener('click', () => start(true));
   return () => stop();
 }
