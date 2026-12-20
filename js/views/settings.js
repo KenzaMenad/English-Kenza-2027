@@ -104,7 +104,7 @@ export async function render(el) {
         <div class="small muted">${t('Une fois ouverte une première fois, l’application fonctionne hors ligne. La dictée vocale peut nécessiter une connexion selon le navigateur.')} ${sttSupported ? '' : t('La dictée n’est pas disponible sur ce navigateur.')}</div>
       </div>
     </div>
-    <p class="tiny muted" style="margin-top:32px">English 2027 · version 40 · ${t('Données stockées localement (IndexedDB), aucune donnée envoyée à un serveur.')}</p>`;
+    <p class="tiny muted" style="margin-top:32px">English 2027 · version 41 · ${t('Données stockées localement (IndexedDB), aucune donnée envoyée à un serveur.')}</p>`;
 
   el.querySelector('[data-gsave]').addEventListener('click', async () => {
     const v = el.querySelector('[data-gkey]').value.trim();

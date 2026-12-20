@@ -812,4 +812,5 @@ export const EN = {
   "Supprimer cette date ?": "Delete this date?",
   "{n} date(s) notée(s)": "{n} date(s) logged",
   "Règles, ovulation et fenêtre fertile, calculées automatiquement.": "Period, ovulation and fertile window, calculated automatically.",
+  "Voir mes pages": "See my pages",
 };
