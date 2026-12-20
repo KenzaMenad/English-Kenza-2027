@@ -134,6 +134,38 @@ Reply ONLY with JSON: {"ok": true|false (true only if a native speaker would fin
   cache.set(key, res);
   return res;
 }
+// Journal : repère les fautes d'un texte libre, sans donner directement la correction.
+export async function aiJournalCheck(text) {
+  const fr = (state.settings.lang || 'fr') !== 'en';
+  const prompt = `You are a kind, precise American English teacher. Your student (French speaker, around B1) wrote this free text about her life. Find EVERY mistake: grammar, tense, word choice, prepositions, articles, word order, spelling, and expressions a native American would never use. Do not flag style choices that are correct and natural. A missing final period is not an error.
+Text: """${text}"""
+Reply ONLY with JSON: {"errors": [{"wrong": "the exact substring from the text, copied character for character, as short as possible but unique", "type": "${fr ? 'Grammaire | Temps | Vocabulaire | Préposition | Article | Orthographe | Ordre des mots | Tournure' : 'Grammar | Tense | Vocabulary | Preposition | Article | Spelling | Word order | Phrasing'}", "hint": "a short hint ${fr ? 'in French (tutoiement)' : 'in English'} that helps her find the fix WITHOUT giving the answer", "right": "the corrected words"}]}`;
+  const j = await generate(prompt);
+  const raw = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
+  const m = raw.match(/\{[\s\S]*\}/);
+  const res = m ? JSON.parse(m[0]) : { errors: [] };
+  res.errors = (Array.isArray(res.errors) ? res.errors : []).filter(e => e && e.wrong && text.includes(e.wrong));
+  return res;
+}
+export async function aiJournalNatural(text) {
+  const fr = (state.settings.lang || 'fr') !== 'en';
+  const prompt = `You are an American English teacher. Your student (French speaker, B1) wrote this text and already fixed her mistakes. Rewrite it the way a native American speaker would naturally say it in everyday conversation: same meaning, same personal tone, natural idioms and phrasal verbs, not too formal, not much longer.
+Text: """${text}"""
+Reply ONLY with JSON: {"natural": "the rewritten text", "notes": [{"from": "her phrase", "to": "the natural phrase", "why": "short explanation ${fr ? 'in French (tutoiement)' : 'in English'}"}] (3 to 6 most useful changes), "expressions": [{"en": "a useful expression used in the natural version", "fr": "French translation"}] (2 to 4)}`;
+  const j = await generate(prompt);
+  const raw = (j.candidates?.[0]?.content?.parts || []).map(p => p.text || '').join('');
+  const m = raw.match(/\{[\s\S]*\}/);
+  const res = m ? JSON.parse(m[0]) : {};
+  res.notes = Array.isArray(res.notes) ? res.notes : [];
+  res.expressions = Array.isArray(res.expressions) ? res.expressions : [];
+  return res;
+}
+// Correcteur de base (sans clé) pour le journal : fautes LanguageTool au même format.
+export async function basicJournalCheck(text) {
+  const matches = await checkGrammar(text);
+  return { errors: matches.map(m => ({ wrong: text.slice(m.offset, m.offset + m.length), type: m.cat, hint: m.message, right: m.reps[0] || '' })).filter(e => e.wrong) };
+}
+
 function aiHTML(text, r, setText) {
   const fixed = r.corrected || text;
   const show = (s, label) => s ? `<div class="corr-fixed"><span class="tiny muted">${label}</span><div class="row" style="align-items:center;gap:8px"><div style="flex:1;font-size:17px">${esc(s)}</div><button class="icon-btn small" type="button" data-corr-say="${esc(s)}" aria-label="${t('Écouter')}">${icons.sound}</button></div></div>` : '';

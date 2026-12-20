@@ -44,6 +44,7 @@ export async function load() {
   state.log = meta.log || {};
   state.manualQueue = meta.manualQueue || [];
   state.packs = meta.packs || [];
+  state.journal = meta.journal || [];
 }
 
 export function saveSettings(patch) {
@@ -52,6 +53,20 @@ export function saveSettings(patch) {
   emit();
 }
 function saveMeta(key) { return db.put('meta', state[key], key); }
+
+// ---------- Journal (textes libres) ----------
+export function saveJournal(entry) {
+  const list = state.journal || (state.journal = []);
+  const i = list.findIndex(e => e.id === entry.id);
+  if (i >= 0) list[i] = entry; else list.unshift(entry);
+  saveMeta('journal');
+  emit();
+}
+export function deleteJournal(id) {
+  state.journal = (state.journal || []).filter(e => e.id !== id);
+  saveMeta('journal');
+  emit();
+}
 
 // ---------- Dictionnaire ----------
 export function wordId(en) { return slug(en); }
@@ -212,6 +227,7 @@ export function exportData() {
     log: state.log,
     manualQueue: state.manualQueue,
     packs: state.packs,
+    journal: state.journal || [],
     words: [...state.words.values()],
   }, null, 2);
 }
@@ -227,6 +243,7 @@ export async function importData(json) {
   await db.put('meta', data.log || {}, 'log');
   await db.put('meta', data.manualQueue || [], 'manualQueue');
   await db.put('meta', data.packs || [], 'packs');
+  await db.put('meta', data.journal || [], 'journal');
   await load();
   emit();
 }

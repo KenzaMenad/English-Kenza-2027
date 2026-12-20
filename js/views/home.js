@@ -63,6 +63,11 @@ export function render(el) {
         <div class="h2" style="margin-top:6px">${icons.bolt} ${t('Révision express')}</div>
         <div class="small muted">${expressDoneToday() ? t('Faite aujourd’hui. Bravo !') : t('Tes mots à revoir, deux réflexes chronométrés et une phrase à répéter.')}</div>
       </a>
+      <a class="card daily tone-teal" href="#/journal" style="text-decoration:none">
+        <span class="eyebrow">${t('Écriture libre')}</span>
+        <div class="h2" style="margin-top:6px">${icons.edit || icons.chat} ${t('Mon journal')}</div>
+        <div class="small muted">${t('Raconte ta journée en anglais, corrige tes fautes, puis découvre la version naturelle.')}</div>
+      </a>
       <a class="card daily tone-apricot" href="#/listen" style="text-decoration:none">
         <span class="eyebrow">${t('Écran verrouillé')}</span>
         <div class="h2" style="margin-top:6px">${icons.headphones} ${t('Mode écoute')}</div>
