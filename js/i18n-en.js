@@ -881,4 +881,9 @@ export const EN = {
   "Voir le mot": "See the word",
   "Ajouté dans Vocabulaire → Semaine {n}": "Added to Vocabulary → Week {n}",
   "Touche un mot pour sa traduction. Pour une expression entière, appuie longuement sur un mot puis étire la sélection : un bouton « Ajouter » apparaît.": "Tap a word for its translation. For a whole expression, long-press a word and stretch the selection: an “Add” button appears.",
+  "1. Écoute. 2. Touche « Répéter » et dis la phrase en copiant la mélodie. Recommence autant de fois que tu veux : chaque essai est noté.": "1. Listen. 2. Tap “Repeat” and say the sentence, copying the melody. Try as many times as you like: every attempt is scored.",
+  "Je t’écoute… (touche pour finir)": "Listening… (tap to finish)",
+  "Répéter encore": "Repeat again",
+  "À toi ! Touche « Répéter » et dis la phrase.": "Your turn! Tap “Repeat” and say the sentence.",
+  "Réécouter lentement": "Listen again slowly",
 };

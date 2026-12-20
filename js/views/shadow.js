@@ -10,6 +10,8 @@ import { speak, stop, listen, sttSupported } from '../speech.js';
 import { scoreSpeech, scoreLabel, scoreToGrade, wordsHTML } from '../pronounce.js';
 
 const RATES = [0.7, 0.85, 1.0];
+// Sur iPhone, l'écoute du micro doit partir d'un toucher : pas de démarrage automatique après la voix.
+const IOS = /iPhone|iPad|iPod/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
 const clean = s => String(s || '').replace(/\[|\]/g, '');
 const best = () => state.settings.shadowBest || {};
 
@@ -77,18 +79,17 @@ function run(el, items, { key, title, back }) {
       <div class="row wrap" style="gap:6px;margin-top:10px">
         ${RATES.map(r => `<button class="chip ${r === rate ? 'on' : ''}" data-rate="${r}">${r === 0.7 ? '🐢 ' : ''}${r}×</button>`).join('')}
         <button class="chip ${hideText ? 'on' : ''}" data-hide>${t('De mémoire')}</button>
-        ${sttSupported ? `<button class="chip ${handsFree ? 'on' : ''}" data-free>${t('Mains libres')}</button>` : ''}
+        ${sttSupported && !IOS ? `<button class="chip ${handsFree ? 'on' : ''}" data-free>${t('Mains libres')}</button>` : ''}
       </div>
       <div class="card stack shadow-card" style="margin-top:14px">
         ${it.who ? `<div class="tiny muted">${esc(it.who)}</div>` : ''}
         <div class="shadow-text ${it.word ? 'word' : ''} ${hideText && !sc ? 'blurred' : ''}" data-text>${sc ? wordsHTML(sc.words) : esc(it.en)}</div>
         ${it.fr ? `<div class="small muted">${esc(it.fr)}</div>` : ''}
         <div class="row wrap" style="gap:10px;margin-top:6px">
-          <button class="btn" data-go>${icons.play} ${t('Écouter puis répéter')}</button>
-          <button class="icon-btn" data-listen aria-label="${t('Écouter')}">${icons.sound}</button>
-          ${sttSupported ? `<button class="icon-btn mic" data-mic aria-label="${t('Répéter')}">${icons.mic}</button>` : ''}
+          <button class="btn ghost" data-go>${icons.sound} ${t('Écouter')}</button>
+          ${sttSupported ? `<button class="btn mic-big" data-mic>${icons.mic} <span>${t('Répéter')}</span></button>` : ''}
         </div>
-        <div class="small muted" data-hint>${sc ? '' : t('Écoute, puis répète immédiatement à voix haute, en copiant la mélodie.')}</div>
+        <div class="small muted" data-hint>${sc ? '' : t('1. Écoute. 2. Touche « Répéter » et dis la phrase en copiant la mélodie. Recommence autant de fois que tu veux : chaque essai est noté.')}</div>
         <div data-result>${sc ? resultHTML(sc) : ''}</div>
       </div>
       <div class="row between" style="margin-top:16px">
@@ -105,15 +106,16 @@ function run(el, items, { key, title, back }) {
       if (!sttSupported) return resolve(null);
       if (rec) { rec.stop(); return resolve(null); }
       const mic = el.querySelector('[data-mic]');
-      mic && mic.classList.add('rec');
+      mic && mic.classList.add('rec'); mic && mic.classList.remove('pulse');
+      const lab = mic && mic.querySelector('span'); if (lab) lab.textContent = t('Je t’écoute… (touche pour finir)');
       hint.textContent = t('À toi ! Répète la phrase…');
       let got = null;
       rec = listen({
         onInterim: txt => { hint.textContent = '« ' + txt + ' »'; },
         onFinal: (txt, info) => { if (txt) got = scoreSpeech(it.en, info && info.alts ? info.alts : [txt]); },
-        onEnd: () => { mic && mic.classList.remove('rec'); rec = null; resolve(got); },
+        onEnd: () => { mic && mic.classList.remove('rec'); if (lab) lab.textContent = t('Répéter encore'); rec = null; resolve(got); },
         onError: err => {
-          mic && mic.classList.remove('rec'); rec = null;
+          mic && mic.classList.remove('rec'); if (lab) lab.textContent = t('Répéter'); rec = null;
           hint.textContent = err === 'no-speech' ? t('Je n’ai rien entendu. Touche le micro et répète.') : err === 'not-allowed' || err === 'service-not-allowed' ? t('Touche le micro pour répéter (l’iPhone demande un geste pour l’écoute).') : t('La reconnaissance vocale n’a pas fonctionné. Réessaie.');
           if (err !== 'no-speech') handsFree = false;
           resolve(null);
@@ -130,10 +132,10 @@ function run(el, items, { key, title, back }) {
       bindWords();
       resBox.innerHTML = resultHTML(r);
       hint.textContent = r.score >= 75 ? t('Bravo ! Recommence pour fluidifier, ou passe à la suivante.') : t('Les mots soulignés n’ont pas été reconnus : touche-les pour les réécouter, puis recommence.');
-      resBox.querySelector('[data-retry]')?.addEventListener('click', go);
+      resBox.querySelector('[data-retry]')?.addEventListener('click', async () => { stop(); showScore(await listenNow()); });
       resBox.querySelector('[data-slow]')?.addEventListener('click', () => { rate = 0.7; go(); });
       if (handsFree && r.score >= 75) timer = setTimeout(next, 1500);
-      else if (handsFree) timer = setTimeout(go, 2500);
+      else if (handsFree && !IOS) timer = setTimeout(go, 2500);
     };
     async function go() {
       clearTimeout(timer);
@@ -142,11 +144,16 @@ function run(el, items, { key, title, back }) {
       await speak(it.en, { gender: it.gender, rate });
       if (!el.isConnected || queue[i] !== idx) return;
       if (!sttSupported) { hint.textContent = t('Répète à voix haute maintenant, puis réécoute pour comparer.'); return; }
+      if (!(handsFree && !IOS)) {
+        hint.textContent = t('À toi ! Touche « Répéter » et dis la phrase.');
+        el.querySelector('[data-mic]')?.classList.add('pulse');
+        return;
+      }
       await new Promise(r => setTimeout(r, 150));
       showScore(await listenNow());
     }
     el.querySelector('[data-go]').addEventListener('click', go);
-    el.querySelector('[data-listen]').addEventListener('click', () => { stop(); speak(it.en, { gender: it.gender, rate }); });
+    el.querySelector('[data-listen]')?.addEventListener('click', () => { stop(); speak(it.en, { gender: it.gender, rate }); });
     el.querySelector('[data-mic]')?.addEventListener('click', async () => { stop(); showScore(await listenNow()); });
     el.querySelectorAll('[data-rate]').forEach(b => b.addEventListener('click', () => { rate = +b.dataset.rate; saveSettings({ shadowRate: rate }); draw(); }));
     el.querySelector('[data-hide]').addEventListener('click', () => { hideText = !hideText; draw(); });
@@ -185,5 +192,5 @@ function run(el, items, { key, title, back }) {
 function resultHTML(r) {
   return `<div class="score-card s${scoreToGrade(r.score)}"><div class="score-ring" style="--p:${r.score}"><b>${r.score}</b></div>
     <div class="score-body"><div class="verdict">${scoreLabel(r.score)}</div><div class="tiny muted">${t('J’ai entendu :')} « ${esc(r.heard)} »</div>
-    <div class="row wrap" style="gap:8px;margin-top:8px"><button class="btn small" data-retry>${icons.restart} ${t('Recommencer')}</button><button class="btn ghost small" data-slow>🐢 ${t('Plus lentement')}</button></div></div></div>`;
+    <div class="row wrap" style="gap:8px;margin-top:8px"><button class="btn small" data-retry>${icons.mic} ${t('Réessayer')}</button><button class="btn ghost small" data-slow>🐢 ${t('Réécouter lentement')}</button></div></div></div>`;
 }
