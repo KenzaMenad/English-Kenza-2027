@@ -207,7 +207,9 @@ export async function basicJournalCheck(text) {
 
 function aiHTML(text, r, setText) {
   const fixed = r.corrected || text;
-  const show = (s, label) => s ? `<div class="corr-fixed"><span class="tiny muted">${label}</span><div class="row" style="align-items:center;gap:8px"><div style="flex:1;font-size:17px">${esc(s)}</div><button class="icon-btn small" type="button" data-corr-say="${esc(s)}" aria-label="${t('Écouter')}">${icons.sound}</button></div></div>` : '';
+  // Chaque phrase proposée a son bouton « Garder cette phrase » : elle choisit celle qu'elle préfère.
+  const pick = s => setText && s.trim() !== text.trim() ? `<button class="btn small" type="button" data-corr-pick="${esc(s)}" style="margin-top:8px">${icons.check} ${t('Garder cette phrase')}</button>` : '';
+  const show = (s, label) => s ? `<div class="corr-fixed"><span class="tiny muted">${label}</span><div class="row" style="align-items:center;gap:8px"><div style="flex:1;font-size:17px">${esc(s)}</div><button class="icon-btn small" type="button" data-corr-say="${esc(s)}" aria-label="${t('Écouter')}">${icons.sound}</button></div>${pick(s)}</div>` : '';
   if (r.ok && !r.errors.length) {
     return `<div class="correction ok"><div class="verdict">${icons.check} ${t('Ta phrase est correcte')}</div>
       ${r.natural && r.natural.trim() !== text.trim() ? show(r.natural, t('Un Américain dirait aussi :')) : ''}
@@ -221,7 +223,6 @@ function aiHTML(text, r, setText) {
     <ul class="corr-list">${r.errors.map(e => `<li>${e.wrong ? `<b>${esc(e.wrong)}</b> → ` : ''}<b class="corr-fix">${esc(e.right || '')}</b>${e.why ? `<div class="tiny muted">${esc(e.why)}</div>` : ''}</li>`).join('')}</ul>
     ${show(fixed, t('Phrase corrigée :'))}
     ${r.natural && r.natural.trim() !== fixed.trim() ? show(r.natural, t('Plus naturel :')) : ''}
-    ${setText && fixed !== text ? `<button class="btn small" type="button" data-corr-use>${t('Utiliser la correction')}</button>` : ''}
     ${r.tip ? `<div class="tiny muted">${esc(r.tip)}</div>` : ''}
   </div>`;
 }
@@ -237,7 +238,7 @@ export async function showCorrection(out, text, { setText, context = '' } = {}) 
       const r = await aiCorrect(text, { context });
       out.innerHTML = aiHTML(text, r, setText);
       out.querySelectorAll('[data-corr-say]').forEach(b => b.addEventListener('click', () => { stop(); say(b.dataset.corrSay); }));
-      out.querySelector('[data-corr-use]')?.addEventListener('click', () => { setText(r.corrected); out.innerHTML = `<div class="tiny muted">${t('Correction appliquée.')}</div>`; });
+      out.querySelectorAll('[data-corr-pick]').forEach(b => b.addEventListener('click', () => { const v = b.dataset.corrPick; setText(v); out.innerHTML = `<div class="correction ok"><div class="verdict">${icons.check} ${t('Phrase gardée')}</div><div style="font-size:17px">${esc(v)}</div></div>`; }));
       return { matches: r.errors, fixed: r.corrected || text, ai: r };
     } catch (e) {
       aiNote = `<div class="tiny muted" style="margin-top:6px">${e.message === 'key' ? t('La clé Gemini ne fonctionne pas (Paramètres → Correction). Correction de base à la place :') : e.message === 'rate' ? t('Limite gratuite de l’IA atteinte pour le moment. Correction de base à la place :') : t('L’IA ne répond pas. Correction de base à la place :')}</div>`;

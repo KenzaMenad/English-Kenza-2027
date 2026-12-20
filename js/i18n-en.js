@@ -886,4 +886,6 @@ export const EN = {
   "Répéter encore": "Repeat again",
   "À toi ! Touche « Répéter » et dis la phrase.": "Your turn! Tap “Repeat” and say the sentence.",
   "Réécouter lentement": "Listen again slowly",
+  "Garder cette phrase": "Keep this sentence",
+  "Phrase gardée": "Sentence kept",
 };
