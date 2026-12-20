@@ -206,3 +206,7 @@ html[data-theme="color"] .card.tone-auto svg, html[data-theme="color"] .card.ton
 html[data-theme="color"] .card.tone-auto > svg { width: 26px; height: 26px; flex: none; }
 html[data-theme="color"] .card.tone-auto .num { color: var(--cd); }
 html[data-theme="color"] { --cyc-period: #E8646B; --cyc-fertile: #CDEFEA; --cyc-ov: #3FB1A6; }
+html[data-theme="color"] .day-step.next { border-color: var(--violet); box-shadow: 0 0 0 1px var(--violet); }
+html[data-theme="color"] .day-step.done .day-check { background: var(--green, #22C55E); color: #fff; }
+html[data-theme="color"] .day-check { background: var(--violet-l); color: var(--violet-d); }
+html[data-theme="color"] .card.week.current { box-shadow: 0 0 0 2px var(--teal), 0 5px 0 var(--teal-b); }

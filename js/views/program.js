@@ -21,35 +21,37 @@ export function render(el) {
     <h1>${t('Mon programme')}</h1>
     <p class="lead">${t('Chaque semaine, quatre séances : deux dialogues pour découvrir les mots en situation, puis les mémoriser activement et les utiliser à l’oral. Les mots appris reviennent ensuite dans les nouvelles séances.')}</p>
 
-    <div class="card rhythm section" style="margin-top:32px">
-      <div class="row between wrap" style="gap:12px;align-items:baseline">
-        <div><div class="eyebrow">${t('Mon rythme')}</div><div class="h2" style="margin-top:4px" data-rhythm-sum></div></div>
-        <span class="tiny muted">${t('Modifiable à tout moment')}</span>
-      </div>
+    <details class="card rhythm section" style="margin-top:24px">
+      <summary class="row between wrap" style="gap:12px;align-items:baseline;cursor:pointer;list-style:none">
+        <div><div class="eyebrow">${t('Mon rythme')}</div><div class="h2" style="margin-top:4px;font-size:18px" data-rhythm-sum></div></div>
+        <span class="small" style="font-weight:600">${icons.edit} ${t('Modifier')}</span>
+      </summary>
       <div class="rhythm-row"><div class="small muted">${t('Jours de pratique')}</div>
         <div class="daypick">${ORDER.map(d => `<button data-pday="${d}" class="${days.includes(d) ? 'on' : ''}" title="${esc(dayName(d))}" aria-pressed="${days.includes(d)}">${(lang() === 'en' ? DAY_SHORT_EN : DAY_SHORT_FR)[d]}</button>`).join('')}</div></div>
       <div class="rhythm-row"><div class="small muted">${t('Durée d’une séance')}</div>
         <div class="row wrap" style="gap:6px">${DURATIONS.map(m => `<button class="chip ${state.settings.duration === m ? 'on' : ''}" data-pdur="${m}" aria-pressed="${state.settings.duration === m}">${m} min</button>`).join('')}</div></div>
       <div class="tiny muted" style="margin-top:12px">${t('Chaque jour de pratique, l’app te propose la séance suivante du programme. Le nombre d’exercices s’adapte à la durée choisie.')}</div>
-    </div>
+    </details>
 
-    <div class="grid two section" style="margin-top:32px">
+    <details class="card soft section" style="margin-top:12px"><summary style="cursor:pointer;font-weight:600">${t('Comment se passe une semaine ?')}</summary>
+    <div class="grid two" style="margin-top:12px">
       ${['discover', 'discover2', 'remember', 'speak'].map((k, i) => `<div class="card soft">
         <div class="eyebrow">${t('Jour')} ${i + 1}${dayLabel(i) ? ' · ' + esc(dayLabel(i)) : ''}</div>
         <div class="h2" style="margin-top:6px">${KINDS[k].label}</div>
         <div class="small muted">${esc(t(KINDS[k].desc))}</div>
       </div>`).join('')}
-    </div>
+    </div></details>
 
     <div class="section stack">
       ${weeks.map(w => {
         const ks = kindsOf(w);
         const done = ks.filter(k => state.progress.completed[w[k].id]).length;
-        return `<div class="card week">
-          <div class="week-head">
+        const cur = (next ? next.week : weeks[weeks.length - 1].week) === w.week;
+        return `<details class="card week ${cur ? 'current' : ''}" ${cur ? 'open' : ''}>
+          <summary class="week-head" style="cursor:pointer;list-style:none">
             <div><div class="eyebrow">${t('Semaine')} ${w.week} · ${esc(w.level || '')}</div><div class="h2" style="margin-top:4px">${esc(t(w.theme))}</div><div class="small muted">${esc(t(w.focus || ''))}</div></div>
-            <span class="tag ${done === ks.length ? 'dark' : ''}">${done}/${ks.length}</span>
-          </div>
+            <span class="tag ${done === ks.length ? 'dark' : ''}">${done === ks.length ? icons.check + ' ' : ''}${done}/${ks.length}</span>
+          </summary>
           <div class="sessions">
             ${ks.map((k, i) => {
               const s = w[k];
@@ -62,17 +64,17 @@ export function render(el) {
               </a>`;
             }).join('')}
           </div>
-        </div>`;
+        </details>`;
       }).join('')}
     </div>
 
-    <div class="section">
-      <div class="section-head"><div><div class="eyebrow">${t('La suite de l’année')}</div><div class="h2">${t('Feuille de route 2027')}</div></div></div>
+    <details class="section card soft">
+      <summary style="cursor:pointer;list-style:none"><div class="eyebrow">${t('La suite de l’année')}</div><div class="h2">${t('Feuille de route 2027')} <span class="tiny muted">· ${t('voir')}</span></div></summary>
       <p class="muted small" style="max-width:62ch">${t('Les thèmes suivants sont prévus et deviennent plus riches au fil de l’année : phrases plus longues, expressions plus naturelles, conversations plus spontanées. Chaque nouvelle semaine s’ajoute avec un fichier de contenu (Paramètres → Ajouter des semaines), sans rien perdre de ta progression.')}</p>
       <div class="roadmap" style="margin-top:18px"><ul>
         ${ROADMAP.map(([n, month, theme]) => `<li><b>${t('Sem.')} ${n}</b><span style="flex:1">${esc(t(theme))}</span><span class="tiny">${available.has(n) ? (lang() === 'en' ? 'available' : 'disponible') : esc(t(month))}</span></li>`).join('')}
       </ul></div>
-    </div>`;
+    </details>`;
   const sum = () => {
     const n = state.settings.days.length, m = state.settings.duration;
     el.querySelector('[data-rhythm-sum]').textContent = t('{n} jours par semaine · {m} min', { n, m }) + ' · ' + t('≈ {h} par semaine', { h: fmtH(n * m) });

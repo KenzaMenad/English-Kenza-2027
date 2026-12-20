@@ -63,7 +63,7 @@ export function render(el, params) {
     <p class="lead">${t('Exprime tes propres idées, entraîne ta prononciation et réutilise tes mots dans des situations nouvelles.')}</p>
 
     <form class="card section tone-apricot" data-search style="margin-top:32px">
-      <div class="eyebrow">How do I say this in English?</div>
+      <div class="eyebrow">1 · ${t('Traduire')} · How do I say this in English?</div>
       <div class="search-row" style="margin-top:12px">
         <textarea name="q" class="say-box" rows="2" placeholder="${t('Écris ou dis une idée en français… (une ou plusieurs phrases)')}" autocomplete="off">${esc(initialQ)}</textarea>
         ${sttSupported ? `<button class="icon-btn mic" type="button" data-fr-mic aria-label="${t('Dicter en français')}">${icons.mic}</button>` : ''}
@@ -75,23 +75,26 @@ export function render(el, params) {
     <div class="results stack" style="margin-top:16px"></div>
 
     <div class="section">
-      <div class="section-head"><div><div class="eyebrow">${t('Pratique libre')}</div><div class="h2">${t('S’entraîner à parler')}</div></div></div>
-      ${!sttSupported ? `<div class="notice" style="margin-bottom:16px">${t('La dictée vocale n’est pas disponible sur ce navigateur (elle fonctionne dans Chrome, Edge et Safari). Tu peux écrire tes réponses, puis les lire à voix haute.')}</div>` : ''}
-      <div class="grid two">
-        <button class="card stack tone-auto" data-practice="questions" style="text-align:left;cursor:pointer">${icons.chat}<div class="h2" style="font-size:22px">${t('Questions du jour')}</div><div class="small muted">${t('Réponds à voix haute à des questions sur ta vie.')}</div></button>
-        <button class="card stack tone-auto" data-practice="quick" style="text-align:left;cursor:pointer">${icons.translate}<div class="h2" style="font-size:22px">${t('Traduction spontanée')}</div><div class="small muted">${t('Dis la phrase en anglais sans réfléchir trop longtemps.')}</div></button>
-        <a class="card stack tone-auto" href="#/journal" style="text-decoration:none">${icons.edit || icons.chat}<div class="h2" style="font-size:22px">${t('Mon journal')}</div><div class="small muted">${t('Écris ce que tu veux en anglais : tes fautes sont soulignées et tu les corriges toi-même.')}</div></a>
+      <div class="section-head"><div><div class="eyebrow">2 · ${t('Répéter et écouter')}</div><div class="h2">${t('Travailler la prononciation')}</div></div></div>
+      <div class="grid two compact">
+        <a class="card stack tone-auto" href="#/shadow" style="text-align:left;text-decoration:none">${icons.mic}<div class="h2" style="font-size:22px">${t('Shadowing')}</div><div class="small muted">${t('Dialogues entiers et mots de chaque semaine : écoute, répète juste après la voix, l’app te note mot à mot.')}</div></a>
         <a class="card stack tone-auto" href="#/listen" style="text-decoration:none">${icons.headphones}<div class="h2" style="font-size:22px">${t('Mode écoute')}</div><div class="small muted">${t('La semaine en audio, écran verrouillé, pour les trajets.')}</div></a>
-        <button class="card stack tone-auto" data-practice="timed" style="text-align:left;cursor:pointer">${icons.clock}<div class="h2" style="font-size:22px">${t('Réflexes chronométrés')}</div><div class="small muted">${t('Une phrase en français, quelques secondes pour la dire en anglais.')}</div></button>
-        <a class="card stack tone-auto" href="#/shadow" style="text-align:left;text-decoration:none">${icons.sound}<div class="h2" style="font-size:22px">${t('Shadowing')}</div><div class="small muted">${t('Dialogues entiers et mots de chaque semaine : écoute, répète juste après la voix, l’app te note mot à mot.')}</div></a>
-        <button class="card stack tone-auto" data-practice="use" style="text-align:left;cursor:pointer" ${state.words.size ? '' : 'disabled'}>${icons.sparkle}<div class="h2" style="font-size:22px">${t('Mes mots en action')}</div><div class="small muted">${t('Fais des phrases avec tes mots les plus fragiles.')}</div></button>
       </div>
     </div>
 
     <div class="section">
-      <div class="section-head"><div><div class="eyebrow">${t('Dialogues interactifs')}</div><div class="h2">${t('Mises en situation')}</div></div></div>
-      <div class="list">${weeks.filter(w => w.speak && w.speak.scenario).map(w => `<button class="list-item" data-scenario="${w.week}" style="width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left">
+      <div class="section-head"><div><div class="eyebrow">3 · ${t('Parler')}</div><div class="h2">${t('S’entraîner à parler')}</div></div></div>
+      ${!sttSupported ? `<div class="notice" style="margin-bottom:16px">${t('La dictée vocale n’est pas disponible sur ce navigateur (elle fonctionne dans Chrome, Edge et Safari). Tu peux écrire tes réponses, puis les lire à voix haute.')}</div>` : ''}
+      <div class="grid two compact">
+        <button class="card stack tone-auto" data-practice="timed" style="text-align:left;cursor:pointer">${icons.clock}<div class="h2" style="font-size:22px">${t('Réflexes chronométrés')}</div><div class="small muted">${t('Une phrase en français, quelques secondes pour la dire en anglais.')}</div></button>
+        <button class="card stack tone-auto" data-practice="quick" style="text-align:left;cursor:pointer">${icons.translate}<div class="h2" style="font-size:22px">${t('Traduction spontanée')}</div><div class="small muted">${t('Dis la phrase en anglais sans réfléchir trop longtemps.')}</div></button>
+        <button class="card stack tone-auto" data-practice="questions" style="text-align:left;cursor:pointer">${icons.chat}<div class="h2" style="font-size:22px">${t('Questions du jour')}</div><div class="small muted">${t('Réponds à voix haute à des questions sur ta vie.')}</div></button>
+        <button class="card stack tone-auto" data-practice="use" style="text-align:left;cursor:pointer" ${state.words.size ? '' : 'disabled'}>${icons.sparkle}<div class="h2" style="font-size:22px">${t('Mes mots en action')}</div><div class="small muted">${t('Fais des phrases avec tes mots les plus fragiles.')}</div></button>
+      </div>
+      <details class="card soft" style="margin-top:16px"><summary style="cursor:pointer;font-weight:600">${t('Mises en situation')} <span class="tiny muted">· ${t('un vrai échange, tu réponds au personnage')}</span></summary>
+      <div class="list" style="margin-top:8px">${weeks.filter(w => w.speak && w.speak.scenario).map(w => `<button class="list-item" data-scenario="${w.week}" style="width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left">
         <span class="tag">${t('Sem.')} ${w.week}</span><div class="grow"><div class="title">${esc(w.speak.scenario.title)}</div><div class="sub">${esc(t(w.speak.scenario.situation))}</div></div>${icons.arrow}</button>`).join('')}</div>
+      </details>
     </div>`;
 
   const results = el.querySelector('.results');

@@ -103,7 +103,7 @@ export function render(el, [id, sub]) {
     <p class="lead">${t('Tes mots sont rangés par semaine : ceux du programme et ceux que tu ajoutes toi-même.')}</p>
     <div class="filters section" style="margin-top:20px">
       <button class="chip ${filters.view === 'weeks' ? 'on' : ''}" data-view="weeks">${t('Par semaine')}</button>
-      <button class="chip ${filters.view === 'all' ? 'on' : ''}" data-view="all">${t('Tous les mots')}</button>
+      <button class="chip ${filters.view === 'all' ? 'on' : ''}" data-view="all">${icons.search} ${t('Rechercher · tous les mots')}</button>
     </div>
     <div class="grid two section" data-weeks style="margin-top:16px"></div>
     <div data-allwrap>
