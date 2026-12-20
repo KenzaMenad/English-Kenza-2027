@@ -153,13 +153,18 @@ function discover(el, s) {
       </div>
       <p class="tiny muted" style="margin-top:20px">${t('Synchronisation phrase par phrase : chaque réplique est lue séparément et mise en évidence pendant sa lecture.')}</p>
       <a class="card tone-apricot shadow-cta" href="#/shadow/${s.id}" style="margin-top:20px;display:flex;gap:12px;align-items:center;text-decoration:none">${icons.mic}<div class="grow"><b>${t('Shadowing de ce dialogue')}</b><div class="small muted">${t('Répète chaque réplique juste après la voix : l’app te note mot à mot.')}</div></div>${icons.arrow}</a>
-      <div class="row" style="margin-top:24px"><button class="btn ghost" data-back>${t('Retour')}</button><button class="btn" data-next>${t('Découvrir le vocabulaire')} ${icons.arrow}</button></div>
+      <div class="row dlg-end" style="margin-top:24px;margin-bottom:96px"><button class="btn ghost" data-back>${t('Retour')}</button><button class="btn" data-next>${t('Découvrir le vocabulaire')} ${icons.arrow}</button></div>
       <div class="float-player" role="group" aria-label="${t('Lecture')}">
         <button class="icon-btn" data-fprev aria-label="${t('Phrase précédente')}">${icons.prev}</button>
         <button class="icon-btn large solid" data-fplay aria-label="${t('Lecture')}">${icons.play}</button>
         <button class="icon-btn" data-fnext aria-label="${t('Phrase suivante')}">${icons.next}</button>
       </div>`;
 
+    // La barre de lecture flottante s'efface quand les boutons du bas sont à l'écran, pour ne jamais les cacher.
+    const fp = el.querySelector('.float-player'), endRow = el.querySelector('.dlg-end');
+    if (fp && endRow && 'IntersectionObserver' in window) {
+      new IntersectionObserver(([e]) => fp.classList.toggle('away', e.isIntersecting)).observe(endRow);
+    }
     const lineEls = [...el.querySelectorAll('.line')];
     // Les messages et images apparaissent en douceur au fil du défilement.
     const reveals = el.querySelectorAll('.reveal');

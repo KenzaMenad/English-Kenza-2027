@@ -605,3 +605,5 @@ details > summary::-webkit-details-marker { display: none; }
 .mic-big.pulse { animation: micpulse 1.2s ease-in-out infinite; }
 .mic-big.rec { background: #A0412D !important; border-color: #A0412D !important; color: #fff !important; }
 @keyframes micpulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(232,100,107,.55); } 50% { box-shadow: 0 0 0 10px rgba(232,100,107,0); } }
+.float-player { transition: opacity .2s, transform .2s; }
+.float-player.away { opacity: 0; pointer-events: none; transform: translateX(-50%) translateY(20px); }
