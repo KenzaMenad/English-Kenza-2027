@@ -14,11 +14,12 @@ const NAV = [
   ['vocab', '#/vocab', 'Vocabulaire'],
   ['review', '#/review', 'Révisions'],
   ['speak', '#/oral', 'Expression orale'],
+  ['journal', '#/journal', 'Mon journal'],
   ['progress', '#/progress', 'Ma progression'],
   ['settings', '#/settings', 'Paramètres'],
 ];
-const TABS = ['home', 'program', 'vocab', 'review', 'speak'];
-const SHORT = { home: 'Accueil', program: 'Programme', vocab: 'Vocabulaire', review: 'Révisions', speak: 'Oral' };
+const TABS = ['home', 'program', 'vocab', 'review', 'speak', 'journal'];
+const SHORT = { home: 'Accueil', program: 'Programme', vocab: 'Vocabulaire', review: 'Révisions', speak: 'Oral', journal: 'Journal' };
 
 const ROUTES = {
   '': () => import('./views/home.js'),
@@ -35,7 +36,7 @@ const ROUTES = {
   listen: () => import('./views/listen.js'),
   journal: () => import('./views/journal.js'),
 };
-const NAV_OF = { '': 'home', program: 'program', session: 'program', vocab: 'vocab', review: 'review', oral: 'speak', express: 'review', listen: 'speak', journal: 'speak', progress: 'progress', settings: 'settings' };
+const NAV_OF = { '': 'home', program: 'program', session: 'program', vocab: 'vocab', review: 'review', oral: 'speak', express: 'review', listen: 'speak', journal: 'journal', progress: 'progress', settings: 'settings' };
 
 function shell() {
   document.getElementById('app').innerHTML = `

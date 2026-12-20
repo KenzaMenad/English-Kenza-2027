@@ -193,6 +193,7 @@ html[data-theme="color"] [data-nav="program"] svg { color: var(--teal); }
 html[data-theme="color"] [data-nav="vocab"] svg { color: var(--sky); }
 html[data-theme="color"] [data-nav="review"] svg { color: var(--coral); }
 html[data-theme="color"] [data-nav="speak"] svg { color: var(--apricot); }
+html[data-theme="color"] [data-nav="journal"] svg { color: var(--teal); }
 html[data-theme="color"] [data-nav="progress"] svg, html[data-theme="color"] [data-nav="settings"] svg { color: var(--sky); }
 html[data-theme="color"] .main-card .eyebrow { color: rgba(255,255,255,.9); }
 /* Pages à plusieurs blocs : chaque bloc a sa couleur */

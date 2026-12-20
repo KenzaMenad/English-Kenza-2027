@@ -8,60 +8,117 @@ import { hasAI, aiJournalCheck, aiJournalNatural, basicJournalCheck } from '../g
 import { toast, confirmModal } from '../ui.js';
 import { bindMic } from '../exercises.js';
 
-const IDEAS = [
-  ['Ma journée', 'Today, I '],
-  ['Une chose drôle', 'Something funny happened '],
-  ['Mon week-end', 'This weekend, I '],
-  ['Ce que j’ai mangé', 'For lunch, I had '],
-  ['Un projet', 'I’m planning to '],
-  ['Ce qui m’a énervée', 'Something that got on my nerves today was '],
-  ['Une personne', 'I want to tell you about '],
-  ['Mes envies', 'Right now, I really feel like '],
-];
+// Les catégories du carnet. desc = consigne donnée à l'IA ; list = une ligne par élément, à cocher une fois validée.
+export const KINDS = {
+  diary: {
+    label: 'Mon journal du jour', icon: 'journal', tone: 'tone-teal',
+    sub: 'Raconte ta journée, ce qui t’est arrivé, ce que tu ressens.',
+    desc: 'a diary entry about her day',
+    ph: 'Ex. : Today I woke up late because…',
+    starters: [['Ma journée', 'Today, I '], ['Une chose drôle', 'Something funny happened '], ['Ce que j’ai mangé', 'For lunch, I had '], ['Ce qui m’a énervée', 'Something that got on my nerves today was '], ['Une personne', 'I want to tell you about '], ['Mes envies', 'Right now, I really feel like ']],
+  },
+  shopping: {
+    label: 'Liste de courses', icon: 'cart', tone: 'tone-coral', list: true,
+    sub: 'Ta liste de la semaine, un article par ligne, avec les quantités.',
+    desc: 'her shopping list for the week, one item per line (e.g. "a dozen eggs", "two cans of tomatoes"). Short items are normal: do not ask for sentences. Check spelling, plurals, countable/uncountable nouns and quantity words (a bottle of, a bag of, some)',
+    ph: 'a carton of milk\ntwo avocados\nsome bread',
+    starters: [['Fruits et légumes', 'a bunch of bananas'], ['Produits laitiers', 'a carton of milk'], ['Boulangerie', 'a loaf of bread'], ['Maison', 'dish soap']],
+  },
+  plan: {
+    label: 'Planning de la semaine', icon: 'calendar', tone: 'tone-apricot', list: true,
+    sub: 'Ce que tu prévois chaque jour, en anglais.',
+    desc: 'her plan for the week, one line per day ("Monday: …"). Note style is fine, but the English must be correct and natural (e.g. "Monday: go to the gym and call Sarah", not "Monday: going gym")',
+    ph: '',
+    template: 'Monday: \nTuesday: \nWednesday: \nThursday: \nFriday: \nSaturday: \nSunday: ',
+    starters: [['Sport', 'go to the gym'], ['Rendez-vous', 'doctor’s appointment at 10'], ['Sortie', 'grab dinner with '], ['Repos', 'take it easy at home']],
+  },
+  todo: {
+    label: 'Rappels et choses à faire', icon: 'checklist', tone: 'tone-sky', list: true,
+    sub: 'Tes rappels et ta to-do list, une tâche par ligne.',
+    desc: 'her to-do list / reminders, one task per line, written like a native would (e.g. "Call the bank", "Pick up the package", "Don’t forget Mom’s birthday")',
+    ph: 'Call the bank\nPick up my package\nBook a hair appointment',
+    starters: [['Appeler', 'Call '], ['Prendre rendez-vous', 'Make an appointment with '], ['Ne pas oublier', 'Don’t forget to '], ['Payer', 'Pay the ']],
+  },
+  learned: {
+    label: 'Ce que j’ai appris cette semaine', icon: 'bulb', tone: 'tone-teal',
+    sub: 'Une chose apprise, un mot, une idée, une leçon de la semaine.',
+    desc: 'a short text about something she learned this week',
+    ph: 'Ex. : This week I learned that…',
+    starters: [['Une chose apprise', 'This week, I learned that '], ['Un nouveau mot', 'A new word I learned is '], ['Une leçon', 'One thing I realized this week is '], ['La semaine prochaine', 'Next week, I want to ']],
+  },
+  free: {
+    label: 'Texte libre', icon: 'edit', tone: 'tone-auto',
+    sub: 'Un message, une histoire, ton avis sur un film… ce que tu veux.',
+    desc: 'a free text',
+    ph: 'Ex. : I just watched a great movie…',
+    starters: [['Un film ou une série', 'I just watched '], ['Mon avis', 'In my opinion, '], ['Un souvenir', 'I remember when '], ['Un message', 'Hey! Just wanted to let you know ']],
+  },
+};
+const kindOf = e => KINDS[e && e.kind] ? e.kind : 'diary';
 
 const newId = () => 'j' + Date.now().toString(36);
 const today = () => new Date().toISOString().slice(0, 10);
 const words = s => (String(s).trim().match(/\S+/g) || []).length;
+const lines = s => String(s).split('\n').map(x => x.trim()).filter(Boolean);
+let filter = 'all';
 
 export function render(el, params) {
   const id = params[0];
-  if (id) return editor(el, id === 'new' ? null : id);
+  if (id === 'new') return editor(el, null, KINDS[params[1]] ? params[1] : 'diary');
+  if (id) return editor(el, id);
   list(el);
 }
 
 function list(el) {
   const entries = state.journal || [];
+  const shown = filter === 'all' ? entries : entries.filter(e => kindOf(e) === filter);
   el.innerHTML = `
-    <div class="eyebrow">${t('Écriture libre')}</div>
+    <div class="eyebrow">${t('Mon carnet en anglais')}</div>
     <h1>${t('Mon journal')}</h1>
-    <p class="lead">${t('Raconte ta journée, ce qui t’est arrivé, ce que tu penses… en anglais. Tes fautes sont soulignées : tu les corriges toi-même avant que le texte soit validé. Ensuite, tu découvres comment un Américain l’aurait dit.')}</p>
+    <p class="lead">${t('Tout ce que tu écris ici est en anglais et corrigé : tes fautes sont soulignées, tu les corriges toi-même, et le texte n’est validé que lorsqu’il est juste.')}</p>
     ${hasAI() ? '' : `<div class="notice" style="margin-top:16px">${t('Pour une vraie correction (et la version naturelle), ajoute ta clé IA gratuite dans Paramètres → Correction de mes phrases. Sans clé, seule la grammaire de base est vérifiée.')}</div>`}
-    <div class="row" style="margin-top:24px"><a class="btn" href="#/journal/new">${icons.plus || '+'} ${t('Écrire un nouveau texte')}</a></div>
+    <div class="grid two section" style="margin-top:24px">${Object.entries(KINDS).map(([k, K]) => {
+      const n = entries.filter(e => kindOf(e) === k).length;
+      return `<a class="card ${K.tone} journal-kind" href="#/journal/new/${k}">
+        <div class="row between" style="align-items:flex-start">${icons[K.icon] || ''}<span class="tiny muted">${n ? t('{n} page(s)', { n }) : ''}</span></div>
+        <h3 style="margin-top:10px;font-size:17px">${t(K.label)}</h3>
+        <div class="small muted" style="margin-top:4px">${t(K.sub)}</div>
+        <div class="small" style="margin-top:10px;font-weight:600">${icons.plus} ${t('Nouvelle page')}</div>
+      </a>`;
+    }).join('')}</div>
     <div class="section" style="margin-top:32px">
-      <div class="h2">${t('Mes textes')}</div>
-      ${entries.length ? `<div class="list" style="margin-top:12px">${entries.map(e => `
-        <a class="list-item journal-item" href="#/journal/${e.id}">
-          <div class="grow"><div class="title">${esc((e.natural ? e.text : e.text || '').slice(0, 90) || t('Texte vide'))}${(e.text || '').length > 90 ? '…' : ''}</div>
-          <div class="tiny muted">${formatDate(e.date, lang())} · ${words(e.text)} ${t('mots')}${e.fixedCount ? ' · ' + t('{n} faute(s) corrigée(s)', { n: e.fixedCount }) : ''}</div></div>
+      <div class="h2">${t('Mes pages')}</div>
+      ${entries.length ? `<div class="filters" style="margin-top:12px"><button class="chip ${filter === 'all' ? 'on' : ''}" data-f="all">${t('Tout')}</button>${Object.entries(KINDS).filter(([k]) => entries.some(e => kindOf(e) === k)).map(([k, K]) => `<button class="chip ${filter === k ? 'on' : ''}" data-f="${k}">${t(K.label)}</button>`).join('')}</div>` : ''}
+      ${shown.length ? `<div class="list" style="margin-top:12px">${shown.map(e => {
+        const K = KINDS[kindOf(e)];
+        const todo = K.list && e.status === 'done' ? lines(e.text).filter(x => !(e.checked || []).includes(x)).length : null;
+        return `<a class="list-item journal-item" href="#/journal/${e.id}">
+          <span class="journal-ic">${icons[K.icon] || ''}</span>
+          <div class="grow"><div class="title">${esc((e.text || '').replace(/\n/g, ' · ').slice(0, 90) || t('Texte vide'))}${(e.text || '').length > 90 ? '…' : ''}</div>
+          <div class="tiny muted">${t(K.label)} · ${formatDate(e.date, lang())}${todo !== null ? ' · ' + (todo ? t('{n} à faire', { n: todo }) : t('tout est coché')) : ''}${e.fixedCount ? ' · ' + t('{n} faute(s) corrigée(s)', { n: e.fixedCount }) : ''}</div></div>
           <span class="tag ${e.status === 'done' ? 'dark' : ''}">${e.status === 'done' ? t('Validé') : t('Brouillon')}</span>
-        </a>`).join('')}</div>` : `<div class="small muted" style="margin-top:12px">${t('Aucun texte pour l’instant. Commence par quelques phrases sur ta journée.')}</div>`}
+        </a>`;
+      }).join('')}</div>` : `<div class="small muted" style="margin-top:12px">${t('Aucune page pour l’instant. Choisis une catégorie ci-dessus pour commencer.')}</div>`}
     </div>`;
+  el.querySelectorAll('[data-f]').forEach(b => b.addEventListener('click', () => { filter = b.dataset.f; list(el); }));
 }
 
-function editor(el, id) {
+function editor(el, id, newKind = 'diary') {
   let entry = id ? (state.journal || []).find(e => e.id === id) : null;
-  if (!entry) entry = { id: newId(), date: today(), text: '', status: 'draft', checks: 0, fixedCount: 0, hintsUsed: 0 };
+  if (!entry) entry = { id: newId(), kind: newKind, date: today(), text: KINDS[newKind].template || '', status: 'draft', checks: 0, fixedCount: 0, hintsUsed: 0 };
+  const kind = kindOf(entry), K = KINDS[kind];
   let errors = entry.errors || [];
   let checking = false;
 
   el.innerHTML = `
     <a class="btn quiet" href="#/journal" style="padding-left:0">${icons.back} ${t('Mon journal')}</a>
     <div class="eyebrow" style="margin-top:8px">${formatDate(entry.date, lang())}</div>
-    <h1>${t('Écris en anglais')}</h1>
-    <div class="chips journal-ideas" style="margin-top:8px">${IDEAS.map(([fr, en], i) => `<button class="chip" data-idea="${i}">${esc(t(fr))}</button>`).join('')}</div>
+    <h1>${t(K.label)}</h1>
+    <p class="small muted">${t(K.sub)} ${t('En anglais !')}</p>
+    <div class="chips journal-ideas" style="margin-top:8px">${K.starters.map(([fr, en], i) => `<button class="chip" data-idea="${i}">${esc(t(fr))}</button>`).join('')}</div>
     <div class="correct-wrap stack" style="margin-top:16px">
       <div class="row" style="align-items:flex-start">
-        <textarea class="ans journal-text" rows="9" placeholder="${t('Ex. : Today I woke up late because…')}" autocapitalize="sentences" spellcheck="false">${esc(entry.text)}</textarea>
+        <textarea class="ans journal-text" rows="${K.list ? 10 : 9}" placeholder="${esc(t(K.ph))}" autocapitalize="sentences" spellcheck="false">${esc(entry.text)}</textarea>
         <button class="icon-btn large mic" type="button" data-mic aria-label="${t('Dicter')}">${icons.mic}</button>
       </div>
       <div class="tiny muted mic-hint"></div>
@@ -79,7 +136,7 @@ function editor(el, id) {
   const saved = el.querySelector('[data-saved]');
   bindMic(el);
 
-  const save = () => { entry.text = ta.value; entry.errors = errors; saveJournal(entry); saved.textContent = entry.status === 'done' ? t('Enregistré') : t('Brouillon enregistré'); if (location.hash === '#/journal/new') history.replaceState(null, '', '#/journal/' + entry.id); };
+  const save = () => { if (location.hash.startsWith('#/journal/new') && !ta.value.trim()) return; entry.text = ta.value; entry.errors = errors; saveJournal(entry); saved.textContent = entry.status === 'done' ? t('Enregistré') : t('Brouillon enregistré'); if (location.hash.startsWith('#/journal/new')) history.replaceState(null, '', '#/journal/' + entry.id); };
   let timer = null;
   const updateCount = () => { count.textContent = t('{n} mots', { n: words(ta.value) }); };
   updateCount();
@@ -91,9 +148,20 @@ function editor(el, id) {
     if (errors.length) { errors.forEach(e => { e.gone = !ta.value.includes(e.wrong); }); drawErrors(false); }
   });
   el.querySelectorAll('[data-idea]').forEach(b => b.addEventListener('click', () => {
-    const start = IDEAS[+b.dataset.idea][1];
-    ta.value = (ta.value.trim() ? ta.value.trimEnd() + '\n' : '') + start;
-    ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+    const start = K.starters[+b.dataset.idea][1];
+    if (kind === 'plan') {
+      // Ajoute l'activité à la ligne où se trouve le curseur.
+      const pos = ta.selectionStart ?? ta.value.length;
+      const lineEnd = ta.value.indexOf('\n', pos) < 0 ? ta.value.length : ta.value.indexOf('\n', pos);
+      const before = ta.value.slice(0, lineEnd);
+      const sep = /:\s*$/.test(before) ? '' : (before.endsWith(' ') ? 'and ' : ' and ');
+      ta.value = before + sep + start + ta.value.slice(lineEnd);
+      const at = lineEnd + sep.length + start.length;
+      ta.focus(); ta.setSelectionRange(at, at);
+    } else {
+      ta.value = (ta.value.trim() ? ta.value.trimEnd() + '\n' : '') + start;
+      ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
+    }
     ta.dispatchEvent(new Event('input'));
   }));
   el.querySelector('[data-delete]')?.addEventListener('click', async () => {
@@ -145,12 +213,13 @@ function editor(el, id) {
   async function check() {
     const text = ta.value.trim();
     if (checking) return;
-    if (words(text) < 3) { toast(t('Écris au moins une phrase.')); ta.focus(); return; }
+    const filled = kind === 'plan' ? text.split('\n').filter(l => !/^\w+:\s*$/.test(l.trim())).join('\n') : text;
+    if (words(filled) < (K.list ? 2 : 3)) { toast(K.list ? t('Écris au moins deux éléments.') : t('Écris au moins une phrase.')); ta.focus(); return; }
     checking = true;
     const before = errors.length;
     out.innerHTML = `<div class="small muted">${t('Je lis ton texte…')}</div>`;
     let res;
-    try { res = hasAI() ? await aiJournalCheck(text) : await basicJournalCheck(text); }
+    try { res = hasAI() ? await aiJournalCheck(text, K.desc) : await basicJournalCheck(text); }
     catch (e) {
       checking = false;
       out.innerHTML = `<div class="notice">${!navigator.onLine ? t('La correction a besoin d’Internet. Ton texte est enregistré : réessaie une fois connecté(e).') : e.message === 'rate' ? t('Limite gratuite atteinte pour le moment. Ton texte est enregistré : réessaie dans une minute.') : e.message === 'key' ? t('La clé IA ne fonctionne pas : vérifie-la dans Paramètres.') : t('La correction ne répond pas. Ton texte est enregistré : réessaie dans un instant.')}${e.detail ? ` <span class="tiny">(${esc(e.detail.slice(0, 120))})</span>` : ''}</div>`;
@@ -175,6 +244,7 @@ function editor(el, id) {
       <div class="journal-natural" style="margin-top:16px"><div class="small muted">${hasAI() ? t('Je prépare une version plus naturelle…') : ''}</div></div>`;
     out.scrollIntoView({ block: 'start', behavior: 'smooth' });
     const box = out.querySelector('.journal-natural');
+    if (K.list) return showChecklist(box, text);
     if (!hasAI()) { box.innerHTML = `<div class="notice">${t('Ajoute ta clé IA gratuite (Paramètres → Correction de mes phrases) pour voir comment un Américain l’aurait dit.')}</div>`; return; }
     let n = entry.natural && entry.naturalFor === text ? entry.natural : null;
     if (!n) {
@@ -187,7 +257,7 @@ function editor(el, id) {
       ${n.notes.length ? `<div><div class="eyebrow" style="margin-top:8px">${t('Ce qui change')}</div><ul class="corr-list" style="margin-top:6px">${n.notes.map(x => `<li><span class="muted">${esc(x.from || '')}</span> → <b class="corr-fix">${esc(x.to || '')}</b><div class="tiny muted">${esc(x.why || '')}</div></li>`).join('')}</ul></div>` : ''}
       ${n.expressions.length ? `<div><div class="eyebrow" style="margin-top:8px">${t('Expressions à retenir')}</div>${n.expressions.map((x, i) => `<div class="row between" style="margin-top:6px;align-items:center"><div><b>${esc(x.en)}</b> <span class="small muted">${esc(x.fr || '')}</span></div><button class="btn ghost small" data-addexp="${i}" ${state.words.has(wordId(x.en)) ? 'disabled' : ''}>${state.words.has(wordId(x.en)) ? t('Déjà dans mon vocabulaire') : t('Ajouter')}</button></div>`).join('')}</div>` : ''}
     </div>
-    <div class="row wrap" style="margin-top:16px;gap:10px"><a class="btn" href="#/journal/new">${t('Écrire un nouveau texte')}</a><a class="btn ghost" href="#/journal">${t('Mon journal')}</a></div>`;
+    <div class="row wrap" style="margin-top:16px;gap:10px"><a class="btn" href="#/journal/new/${kind}">${t('Nouvelle page')}</a><a class="btn ghost" href="#/journal">${t('Mon journal')}</a></div>`;
     box.querySelector('[data-say-nat]').addEventListener('click', () => { stop(); speak(n.natural, { gender: 'f' }); });
     box.querySelectorAll('[data-addexp]').forEach(b => b.addEventListener('click', () => {
       const x = n.expressions[+b.dataset.addexp];
@@ -195,6 +265,23 @@ function editor(el, id) {
       b.disabled = true; b.textContent = t('Ajouté');
       toast(t('Ajouté à ton dictionnaire'));
     }));
+  }
+
+  // Listes validées : chaque ligne se coche (courses faites, tâche terminée, journée passée).
+  function showChecklist(box, text) {
+    const items = lines(text).filter(l => !(kind === 'plan' && /^\w+:\s*$/.test(l)));
+    entry.checked = (entry.checked || []).filter(x => items.includes(x));
+    box.innerHTML = `<div class="card stack ${K.tone}">
+      <div class="row between"><div class="eyebrow">${kind === 'shopping' ? t('Ma liste') : kind === 'plan' ? t('Ma semaine') : t('À faire')}</div><button class="icon-btn" data-say-list aria-label="${t('Écouter')}">${icons.sound}</button></div>
+      <div class="journal-checks">${items.map((x, i) => `<label class="check-row"><input type="checkbox" data-ci="${i}" ${entry.checked.includes(x) ? 'checked' : ''}><span>${esc(x)}</span></label>`).join('')}</div>
+    </div>
+    <div class="row wrap" style="margin-top:16px;gap:10px"><a class="btn ghost" href="#/journal">${t('Mon journal')}</a></div>`;
+    box.querySelectorAll('[data-ci]').forEach(c => c.addEventListener('change', () => {
+      const x = items[+c.dataset.ci];
+      entry.checked = c.checked ? [...new Set([...entry.checked, x])] : entry.checked.filter(y => y !== x);
+      saveJournal(entry);
+    }));
+    box.querySelector('[data-say-list]').addEventListener('click', () => { stop(); speak(items.join('. '), { gender: 'f' }); });
   }
 
   if (entry.status === 'done' && entry.text) showNatural(entry.text);

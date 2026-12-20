@@ -147,9 +147,9 @@ Reply ONLY with JSON: {"ok": true|false (true only if a native speaker would fin
   return res;
 }
 // Journal : repère les fautes d'un texte libre, sans donner directement la correction.
-export async function aiJournalCheck(text) {
+export async function aiJournalCheck(text, kind = '') {
   const fr = (state.settings.lang || 'fr') !== 'en';
-  const prompt = `You are a kind, precise American English teacher. Your student (French speaker, around B1) wrote this free text about her life. Find EVERY mistake: grammar, tense, word choice, prepositions, articles, word order, spelling, and expressions a native American would never use. Do not flag style choices that are correct and natural. A missing final period is not an error.
+  const prompt = `You are a kind, precise American English teacher. Your student (French speaker, around B1) wrote ${kind || 'this free text about her life'}. Find EVERY mistake: grammar, tense, word choice, prepositions, articles, word order, spelling, and expressions a native American would never use. Do not flag style choices that are correct and natural. A missing final period is not an error. Short notes or list items are fine when the format allows them (do not ask for full sentences), but a French word, a wrong plural, a missing or wrong quantity word or article, or English a native would not write in that kind of note IS an error.
 Text: """${text}"""
 Reply ONLY with JSON: {"errors": [{"wrong": "the exact substring from the text, copied character for character, as short as possible but unique", "type": "${fr ? 'Grammaire | Temps | Vocabulaire | Préposition | Article | Orthographe | Ordre des mots | Tournure' : 'Grammar | Tense | Vocabulary | Preposition | Article | Spelling | Word order | Phrasing'}", "hint": "a short hint ${fr ? 'in French (tutoiement)' : 'in English'} that helps her find the fix WITHOUT giving the answer", "right": "the corrected words"}]}`;
   const j = await generate(prompt);
