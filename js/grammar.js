@@ -3,7 +3,7 @@
 import { esc, h } from './util.js';
 import { icons } from './icons.js';
 import { t } from './i18n.js';
-import { say, stop } from './speech.js';
+import { say, stop, setNaturalVoice } from './speech.js';
 import { state, saveSettings } from './store.js';
 
 const API = 'https://api.languagetool.org/v2/check';
@@ -95,12 +95,14 @@ async function gemFetch(path, body, timeoutMs = body ? 25000 : 8000) {
 }
 // Choisit automatiquement le meilleur modèle « Flash » disponible pour cette clé.
 let candidates = null;
+let allNames = [];
 export async function modelCandidates() {
   if (candidates) return candidates;
   let names = [];
   try {
     const j = await gemFetch('/models?pageSize=200');
     names = (j.models || []).filter(m => (m.supportedGenerationMethods || []).includes('generateContent')).map(m => m.name.replace(/^models\//, ''));
+    allNames = names;
   } catch (e) {
     if (e.message === 'key' || e.message === 'net') throw e;
   }
@@ -320,3 +322,54 @@ export async function wordInfo(term, { onQuick, ...opts } = {}) {
   }
   return { en: term.trim(), fr: await quick, ai: false };
 }
+
+// ---------- Voix naturelle (Gemini TTS) pour les textes sans enregistrement ----------
+const TTS_FALLBACK = ['gemini-2.5-flash-preview-tts', 'gemini-3.1-flash-tts-preview', 'gemini-2.5-flash-tts'];
+const ttsMem = new Map();
+let ttsBlockedUntil = 0, ttsModel = null;
+function pcmToWav(bytes, rate) {
+  const h = new ArrayBuffer(44), v = new DataView(h);
+  const w = (o, str) => [...str].forEach((c, i) => v.setUint8(o + i, c.charCodeAt(0)));
+  w(0, 'RIFF'); v.setUint32(4, 36 + bytes.length, true); w(8, 'WAVE'); w(12, 'fmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, 1, true); v.setUint32(24, rate, true);
+  v.setUint32(28, rate * 2, true); v.setUint16(32, 2, true); v.setUint16(34, 16, true); w(36, 'data'); v.setUint32(40, bytes.length, true);
+  return new Blob([h, bytes], { type: 'audio/wav' });
+}
+async function ttsModels() {
+  if (!candidates) { try { await modelCandidates(); } catch (e) { /* */ } }
+  const listed = allNames.filter(n => /tts/.test(n) && !/pro/.test(n)).sort((a, b) => (/lite/.test(a) ? 1 : 0) - (/lite/.test(b) ? 1 : 0) || b.localeCompare(a));
+  return ttsModel ? [ttsModel] : (listed.length ? listed : TTS_FALLBACK);
+}
+async function naturalVoice(text, gender = 'f') {
+  if (!hasAI() || Date.now() < ttsBlockedUntil) return null;
+  const key = gender[0] + '|' + text.trim();
+  if (ttsMem.has(key)) return ttsMem.get(key);
+  const cacheKey = './tts/' + encodeURIComponent(key).slice(0, 900);
+  try {
+    const c = await caches.open('english2027-tts');
+    const hit = await c.match(cacheKey);
+    if (hit) { const u = URL.createObjectURL(await hit.blob()); ttsMem.set(key, u); return u; }
+  } catch (e) { /* pas de cache */ }
+  const voice = gender[0] === 'm' ? 'Puck' : 'Aoede';
+  const body = { contents: [{ parts: [{ text: `Read this aloud in a natural, warm, conversational American English voice, at a relaxed everyday pace: ${text.trim()}` }] }],
+    generationConfig: { responseModalities: ['AUDIO'], speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } } } };
+  for (const m of await ttsModels()) {
+    try {
+      const j = await gemFetch(`/models/${m}:generateContent`, body, 20000);
+      const part = (j.candidates?.[0]?.content?.parts || []).find(p => p.inlineData);
+      if (!part) continue;
+      const bin = atob(part.inlineData.data); const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      const mime = part.inlineData.mimeType || '';
+      const blob = /wav/.test(mime) ? new Blob([bytes], { type: 'audio/wav' }) : pcmToWav(bytes, +((mime.match(/rate=(\d+)/) || [])[1] || 24000));
+      ttsModel = m;
+      try { const c = await caches.open('english2027-tts'); await c.put(cacheKey, new Response(blob)); } catch (e) { /* */ }
+      const u = URL.createObjectURL(blob); ttsMem.set(key, u); return u;
+    } catch (e) {
+      if (e.message === 'rate') { ttsBlockedUntil = Date.now() + 60000; return null; }
+      if (e.message === 'net' || e.message === 'key') return null;
+    }
+  }
+  return null;
+}
+setNaturalVoice(naturalVoice);

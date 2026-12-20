@@ -1,5 +1,8 @@
 // Synthèse vocale (anglais américain) et reconnaissance vocale, via les API gratuites du navigateur.
 import { state } from './store.js';
+// Voix naturelle en ligne (branchée par grammar.js quand une clé IA existe).
+let naturalVoiceFn = null;
+export function setNaturalVoice(fn) { naturalVoiceFn = fn; }
 
 const synth = window.speechSynthesis;
 export const ttsSupported = !!synth && 'SpeechSynthesisUtterance' in window;
@@ -197,6 +200,15 @@ export async function speak(text, { gender = 'f', rate, device = false } = {}) {
       if (ttsSupported && (synth.speaking || synth.pending)) synth.cancel();
       const ok = await playClip(url, rate || state.settings.rate || 0.85).catch(() => false);
       if (ok) return true;
+    }
+    if (naturalVoiceFn && state.settings.geminiKey && navigator.onLine !== false) {
+      const token = audioToken;
+      const nurl = await naturalVoiceFn(text, gender).catch(() => null);
+      if (token !== audioToken) return true; // une autre lecture a commencé entre-temps
+      if (nurl) {
+        const ok = await playClip(nurl, Math.min(1, (rate || state.settings.rate || 0.85) + 0.15)).catch(() => false);
+        if (ok) return true;
+      }
     }
   }
   return speakTTS(text, { gender, rate });

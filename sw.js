@@ -1,5 +1,5 @@
 // Service worker : met toute l'application en cache pour un usage hors ligne.
-const VERSION = 'english2027-v32';
+const VERSION = 'english2027-v33';
 const ASSETS = [
   "./",
   "./css/app.css",
@@ -68,7 +68,7 @@ self.addEventListener('install', event => {
 });
 
 self.addEventListener('activate', event => {
-  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== AUDIO).map(k => caches.delete(k)))).then(() => self.clients.claim()));
+  event.waitUntil(caches.keys().then(keys => Promise.all(keys.filter(k => k !== VERSION && k !== AUDIO && k !== 'english2027-tts').map(k => caches.delete(k)))).then(() => self.clients.claim()));
   // Les enregistrements sont téléchargés en arrière-plan pour fonctionner hors ligne.
   cacheAllAudio();
 });
