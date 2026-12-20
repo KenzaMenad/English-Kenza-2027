@@ -108,8 +108,10 @@ export async function modelCandidates() {
   const ver = n => parseFloat((n.match(/gemini-(\d+(?:\.\d+)?)/) || [])[1] || 0);
   const score = n => ver(n) * 10 + (/flash/.test(n) ? 3 : 0) - (/lite/.test(n) ? 2 : 0) - (/preview|exp/.test(n) ? 1 : 0) - (/pro/.test(n) ? 4 : 0) - (/-\d{3,}$/.test(n) ? 0.5 : 0);
   ok.sort((a, b) => score(b) - score(a));
-  // Noms stables en secours si la liste n'est pas disponible.
-  for (const n of ['gemini-flash-latest', 'gemini-2.5-flash', 'gemini-flash-lite-latest', 'gemini-2.5-flash-lite']) if (!ok.includes(n)) ok.push(n);
+  // Modèles du quota gratuit en premier (les plus récents/« pro » ont souvent un quota gratuit nul → erreur 429).
+  const FREE = ['gemini-2.5-flash', 'gemini-2.5-flash-lite', 'gemini-flash-latest', 'gemini-flash-lite-latest', 'gemini-2.0-flash', 'gemini-2.0-flash-lite'];
+  const rest = ok.filter(n => !FREE.includes(n) && !/pro/.test(n));
+  ok.length = 0; ok.push(...(names.length ? FREE.filter(n => names.includes(n)) : FREE), ...rest);
   candidates = ok;
   return ok;
 }
@@ -123,7 +125,7 @@ async function generate(prompt, { fast = true } = {}) {
   const base = { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2, responseMimeType: 'application/json' } };
   const list = state.settings.geminiModel ? [state.settings.geminiModel, ...(await modelCandidates()).filter(m => m !== state.settings.geminiModel)] : await modelCandidates();
   let last = null;
-  for (const m of list.slice(0, 6)) {
+  for (const m of list.slice(0, 10)) {
     try {
       const extra = fast ? noThinking(m) : {};
       const body = { ...base, generationConfig: { ...base.generationConfig, ...extra } };
