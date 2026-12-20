@@ -1,19 +1,19 @@
 /* Version colorée : ambiance « appli d'apprentissage », vive et encourageante.
    Chargée uniquement par couleurs.html ; même application, mêmes données. */
 html[data-theme="color"] {
-  --ivory: #F6F7FB;
-  --beige: #E7E9F4;
-  --sand: #D5D9EE;
+  --ivory: #FAF7F1;
+  --beige: #ECE6DB;
+  --sand: #DDD5C7;
   --white: #FFFFFF;
-  --ink: #1E1B3A;
-  --grey: #5E6178;
-  --taupe: #6C5CE7;
+  --ink: #1B2433;
+  --grey: #5F6672;
+  --taupe: #1F6FEB;
   --known: #E8590C;
-  --violet: #6C5CE7; --violet-d: #5141C9;
+  --violet: #1F6FEB; --violet-d: #1652B8; /* bleu principal (ancien violet) */
   --green: #22C55E;  --green-d: #15993F;
   --red: #FF5A5F;    --red-d: #D93A40;
   --orange: #FF9F1C; --orange-d: #D9800A;
-  --blue: #3B82F6;   --blue-d: #2563C9;
+  --blue: #0EA5E9;   --blue-d: #0B84BA;
   --yellow: #FFD23F;
   --pink: #FF6FB5;
   --radius: 20px;
@@ -42,7 +42,7 @@ html[data-theme="color"] .mic.rec, html[data-theme="color"] .btn.recording { bac
 
 /* Cartes */
 html[data-theme="color"] .card { border: 2px solid var(--beige); box-shadow: 0 6px 0 var(--beige); }
-html[data-theme="color"] .main-card { background: linear-gradient(135deg, #6C5CE7, #8E7CFF); color: #fff; border-color: transparent; box-shadow: 0 6px 0 var(--violet-d); }
+html[data-theme="color"] .main-card { background: linear-gradient(135deg, #1F6FEB, #4A9AFF); color: #fff; border-color: transparent; box-shadow: 0 6px 0 var(--violet-d); }
 html[data-theme="color"] .main-card .eyebrow, html[data-theme="color"] .main-card .muted { color: rgba(255,255,255,.85); }
 html[data-theme="color"] .main-card .tag { color: #fff; border-color: rgba(255,255,255,.5); }
 html[data-theme="color"] .main-card .btn { background: #fff; color: var(--violet); border-color: #fff; box-shadow: 0 4px 0 rgba(0,0,0,.18); }
@@ -63,7 +63,7 @@ html[data-theme="color"] .timer i { background: var(--orange); }
 
 /* Navigation */
 html[data-theme="color"] .nav a { font-weight: 600; border-radius: 14px; }
-html[data-theme="color"] .nav a.active { background: #EEEBFF; color: var(--violet); box-shadow: 0 0 0 2px #D9D3FF; }
+html[data-theme="color"] .nav a.active { background: #E8F1FF; color: var(--violet); box-shadow: 0 0 0 2px #C9DDFF; }
 html[data-theme="color"] .nav a:nth-child(1) svg { color: var(--violet); }
 html[data-theme="color"] .nav a:nth-child(2) svg { color: var(--blue); }
 html[data-theme="color"] .nav a:nth-child(3) svg { color: var(--green); }
@@ -77,7 +77,7 @@ html[data-theme="color"] .tabbar a.active svg { color: var(--violet); }
 html[data-theme="color"] .session-tile { border: 2px solid var(--beige); border-radius: 18px; background: #fff; box-shadow: 0 5px 0 var(--beige); }
 html[data-theme="color"] .session-tile.kind-discover { border-color: #BFD6FF; box-shadow: 0 5px 0 #BFD6FF; }
 html[data-theme="color"] .session-tile.kind-discover .kind { color: var(--blue); }
-html[data-theme="color"] .session-tile.kind-remember { border-color: #D9D3FF; box-shadow: 0 5px 0 #D9D3FF; }
+html[data-theme="color"] .session-tile.kind-remember { border-color: #C9DDFF; box-shadow: 0 5px 0 #C9DDFF; }
 html[data-theme="color"] .session-tile.kind-remember .kind { color: var(--violet); }
 html[data-theme="color"] .session-tile.kind-speak { border-color: #FFD9A8; box-shadow: 0 5px 0 #FFD9A8; }
 html[data-theme="color"] .session-tile.kind-speak .kind { color: var(--orange); }
@@ -119,13 +119,13 @@ html[data-theme="color"] .st-mastered { background: var(--green); }
 html[data-theme="color"] .status-dot { width: 10px; height: 10px; }
 
 /* Étiquettes, puces */
-html[data-theme="color"] .tag { border-width: 2px; font-weight: 700; color: var(--violet); border-color: #D9D3FF; background: #F4F2FF; }
+html[data-theme="color"] .tag { border-width: 2px; font-weight: 700; color: var(--violet); border-color: #C9DDFF; background: #EEF5FF; }
 html[data-theme="color"] .tag.dark { background: var(--green); border-color: var(--green); color: #fff; }
 html[data-theme="color"] .chip { border-width: 2px; font-weight: 600; }
 html[data-theme="color"] .chip.on, html[data-theme="color"] .chip[aria-pressed="true"], html[data-theme="color"] .speed button.on, html[data-theme="color"] .segmented button.on, html[data-theme="color"] .daypick button.on { background: var(--violet); border-color: var(--violet); color: #fff; }
 
 /* Dialogue messagerie */
-html[data-theme="color"] .bubble-msg { box-shadow: 0 0 0 2px #E7E9F4; }
+html[data-theme="color"] .bubble-msg { box-shadow: 0 0 0 2px #ECE6DB; }
 html[data-theme="color"] .line.right .bubble-msg { background: var(--violet); color: #fff; }
 html[data-theme="color"] .line.right .bubble-msg .fr { color: rgba(255,255,255,.8); }
 html[data-theme="color"] .line.right .bubble-msg .known { color: #FFE08A; text-decoration-color: #FFE08A; }
@@ -140,24 +140,24 @@ html[data-theme="color"] .listen-card .now { background: #F3F7FF; }
 html[data-theme="color"] .empty .h1 { color: var(--violet); }
 html[data-theme="color"] .quote { color: var(--violet); }
 html[data-theme="color"] .rec-box { border: 2px solid #FFD9A8; box-shadow: none; background: #FFF8E6; }
-html[data-theme="color"] { --chart-a: #3B82F6; --chart-b: #FF9F1C; --chart-grid: #E7E9F4; --chart-area: #DCE8FF; }
-html[data-theme="color"] .legend i[style*="--ink"] { background: #3B82F6 !important; }
+html[data-theme="color"] { --chart-a: #0EA5E9; --chart-b: #FF9F1C; --chart-grid: #ECE6DB; --chart-area: #D7EEFB; }
+html[data-theme="color"] .legend i[style*="--ink"] { background: #0EA5E9 !important; }
 html[data-theme="color"] .legend i[style*="--taupe"] { background: #FF9F1C !important; }
 html[data-theme="color"] .main-card .tag { background: rgba(255,255,255,.18); }
 html[data-theme="color"] .topbar, html[data-theme="color"] .tabbar, html[data-theme="color"] .reader-toolbar { background: rgba(255,255,255,.95) !important; }
 html[data-theme="color"] .sidebar { background: #fff; }
 
 /* Suivi mot à mot */
-html[data-theme="color"] .chatlog .line.current .en .said { color: #6C5CE7; }
+html[data-theme="color"] .chatlog .line.current .en .said { color: #1F6FEB; }
 html[data-theme="color"] .chatlog .line.current .en .saying { background: #FFD43B; color: #1F2937; box-shadow: 0 0 0 2px #FFD43B; }
 html[data-theme="color"] .chatlog .line.right.current .en .said { color: #FFE08A; }
 
 /* Notation de la prononciation */
 html[data-theme="color"] .score-ring { --c: #FF5A5F; }
 html[data-theme="color"] .score-card.s1 .score-ring { --c: #FF9F1C; }
-html[data-theme="color"] .score-card.s2 .score-ring { --c: #3B82F6; }
+html[data-theme="color"] .score-card.s2 .score-ring { --c: #0EA5E9; }
 html[data-theme="color"] .score-card.s3 .score-ring { --c: #22C55E; }
-html[data-theme="color"] .score-ring { background: conic-gradient(var(--c) calc(var(--p) * 1%), #E7E9F4 0); }
+html[data-theme="color"] .score-ring { background: conic-gradient(var(--c) calc(var(--p) * 1%), #ECE6DB 0); }
 html[data-theme="color"] .pw.ok { color: #16A34A; font-weight: 600; }
 html[data-theme="color"] .pw.miss { color: #FF5A5F; text-decoration-color: #FF5A5F; font-weight: 600; }
 html[data-theme="color"] .score-mic.rec { background: #FF5A5F; border-color: #FF5A5F; }
@@ -168,4 +168,4 @@ html[data-theme="color"] .correction.ok .verdict { color: #16A34A; }
 html[data-theme="color"] .correction.ko { border-color: #FF9F1C; background: #FFF7ED; }
 html[data-theme="color"] .gerr { color: #FF5A5F; text-decoration-color: #FF5A5F; font-weight: 600; }
 html[data-theme="color"] .corr-fix { background: #DCFCE7; color: #166534; }
-html[data-theme="color"] .corr-cat { color: #6C5CE7; font-weight: 700; }
+html[data-theme="color"] .corr-cat { color: #1F6FEB; font-weight: 700; }
