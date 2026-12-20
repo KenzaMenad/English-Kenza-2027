@@ -890,4 +890,13 @@ export const EN = {
   "Phrase gardée": "Sentence kept",
   "Tu reprends là où tu t’étais arrêtée.": "Picking up where you left off.",
   "Reprendre où j’en étais": "Resume where I left off",
+  "Envoyer mon bilan": "Send my progress",
+  "Prépare un petit résumé de ta progression à envoyer par message (WhatsApp, SMS…). Rien n’est envoyé sans toi.": "Prepares a short summary of your progress to send by message (WhatsApp, SMS…). Nothing is sent without you.",
+  "Ton prénom (pour que la personne sache que c’est toi) :": "Your first name (so the person knows it's you):",
+  "Mon bilan English 2027": "My English 2027 progress",
+  "Semaine du programme": "Program week",
+  "maîtrisés": "mastered",
+  "utilisés activement": "used actively",
+  "Bilan copié : colle-le dans ton message.": "Progress copied: paste it into your message.",
+  "Copie ce bilan :": "Copy this summary:",
 };

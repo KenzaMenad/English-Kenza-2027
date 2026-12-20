@@ -2,7 +2,9 @@ import { state, wordsByStatus, dueWords } from '../store.js';
 import { icons } from '../icons.js';
 import { esc } from '../util.js';
 import { t } from '../i18n.js';
-import { statusLabel } from '../ui.js';
+import { statusLabel, toast } from '../ui.js';
+import { saveSettings } from '../store.js';
+import { currentWeek } from '../content/index.js';
 import { growthSeries, activitySeries, lineChart, barChart, heatmap, streak, activeDaysLast30 } from './charts.js';
 import { LEVELS, SKILLS } from '../content/placement.js';
 
@@ -26,7 +28,11 @@ export function render(el) {
   el.innerHTML = `
     <div class="eyebrow">${t('Sans compétition, juste ton chemin')}</div>
     <h1>${t('Ma progression')}</h1>
-    <div class="grid four section" style="margin-top:32px">
+    <div class="card tone-sky section share-card" style="margin-top:24px;display:flex;gap:12px;align-items:center;flex-wrap:wrap">
+      <div class="grow" style="min-width:200px"><b>${t('Envoyer mon bilan')}</b><div class="small muted">${t('Prépare un petit résumé de ta progression à envoyer par message (WhatsApp, SMS…). Rien n’est envoyé sans toi.')}</div></div>
+      <button class="btn small" data-share>${t('Envoyer mon bilan')}</button>
+    </div>
+    <div class="grid four section" style="margin-top:16px">
       <div class="card stat tone-auto"><div class="num">${total}</div><div class="label">${t('Mots découverts')}</div></div>
       <div class="card stat tone-auto"><div class="num">${st.mastered}</div><div class="label">${t('Mots maîtrisés')}</div></div>
       <div class="card stat tone-auto"><div class="num">${dueWords().length}</div><div class="label">${t('Mots à réviser')}</div></div>
@@ -64,5 +70,27 @@ export function render(el) {
       </div><a class="btn ghost small" href="#/placement">${pl ? t('Repasser le test') : t('Passer le test')}</a></div>
       ${pl ? `<div class="grid five" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-top:20px">${Object.entries(pl.skills).map(([k, v]) => `<div style="border-top:1px solid var(--beige);padding-top:10px"><div class="tiny muted">${t(SKILLS[k])}</div><div class="serif" style="font-size:28px">${LEVELS[v]}</div></div>`).join('')}</div>` : ''}
     </div>`;
+  el.querySelector('[data-share]').addEventListener('click', async () => {
+    let name = (state.settings.firstName || '').trim();
+    if (!name) {
+      name = (prompt(t('Ton prénom (pour que la personne sache que c’est toi) :')) || '').trim();
+      if (name) saveSettings({ firstName: name });
+    }
+    const d = new Date().toLocaleDateString(state.settings.lang === 'en' ? 'en-US' : 'fr-FR', { day: 'numeric', month: 'long', year: 'numeric' });
+    const text = [
+      `📊 ${t('Mon bilan English 2027')}${name ? ' · ' + name : ''} (${d})`,
+      `• ${t('Semaine du programme')} : ${currentWeek()}`,
+      `• ${t('Séances terminées')} : ${sessions}`,
+      `• ${t('Mots découverts')} : ${total} · ${t('maîtrisés')} : ${st.mastered} · ${t('utilisés activement')} : ${active}`,
+      `• ${t('Jours actifs sur 30')} : ${activeDaysLast30()} · ${t('Jours consécutifs')} : ${streak()}`,
+      `• ${t('Taux de réussite')} : ${rate === null ? '—' : rate + '%'}`,
+      pl ? `• ${t('Niveau estimé (CECRL)')} : ${LEVELS[pl.overall]}` : '',
+    ].filter(Boolean).join('\n');
+    try {
+      if (navigator.share) { await navigator.share({ text }); return; }
+    } catch (e) { if (e.name === 'AbortError') return; }
+    try { await navigator.clipboard.writeText(text); toast(t('Bilan copié : colle-le dans ton message.')); }
+    catch (e) { prompt(t('Copie ce bilan :'), text); }
+  });
   el.querySelectorAll('[data-unit]').forEach(b => b.addEventListener('click', () => { unit = b.dataset.unit; render(el); }));
 }
