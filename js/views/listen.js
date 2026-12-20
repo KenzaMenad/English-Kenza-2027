@@ -32,7 +32,7 @@ export async function render(el, params) {
     <p class="lead">${t('La semaine en un seul audio : le dialogue, puis chaque mot en anglais, sa traduction et un exemple (avec un blanc pour répéter), puis le dialogue à nouveau. Ça continue écran verrouillé.')}</p>
     <div class="row wrap" style="gap:8px;margin-top:24px">${weeks.map(x => `<a class="chip ${x.week === current ? 'on' : ''}" href="#/listen/${x.week}">${t('Semaine')} ${x.week}</a>`).join('')}</div>
     ${pod ? `<div class="card section listen-card" style="margin-top:20px">
-      <div class="eyebrow">${t('Semaine')} ${w.week} · ${esc(w.theme)}</div>
+      <div class="eyebrow">${t('Semaine')} ${w.week} · ${esc(t(w.theme))}</div>
       <div class="h2" style="margin-top:4px">${esc(w.discover.title)}</div>
       <div class="now"><div class="now-kind tiny muted"></div><div class="now-en"></div><div class="now-fr small muted"></div></div>
       <input type="range" class="seek" min="0" max="${Math.round(pod.duration)}" value="0" step="1" aria-label="${t('Position')}">

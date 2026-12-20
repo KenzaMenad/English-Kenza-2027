@@ -327,19 +327,19 @@ function openAnswer(el, { label, promptHTML, model, models, onFeedbackExtra, gra
 
 R['translate'] = (el, item, done) => openAnswer(el, {
   label: item.speak ? t('Traduis spontanément, à voix haute si possible') : t('Traduis en anglais'),
-  promptHTML: `<div class="prompt sentence">${esc(item.fr)}</div>${item.hint ? `<div class="small muted">${t('Pense à :')} ${esc(item.hint)}</div>` : ''}`,
+  promptHTML: `<div class="prompt sentence">${esc(item.fr)}</div>${item.hint ? `<div class="small muted">${t('Pense à :')} ${esc(t(item.hint))}</div>` : ''}`,
   models: item.en,
 }, done);
 
 R['reformulate'] = (el, item, done) => openAnswer(el, {
   label: t('Reformule la phrase'),
-  promptHTML: `<div class="prompt sentence">${highlightHTML(item.src)}</div><div class="small muted">${esc(item.hint)}</div>`,
+  promptHTML: `<div class="prompt sentence">${highlightHTML(item.src)}</div><div class="small muted">${esc(t(item.hint))}</div>`,
   models: Array.isArray(item.en) ? item.en : [item.en],
 }, done);
 
 R['speak'] = (el, item, done) => openAnswer(el, {
   label: item.label || t('Réponds en anglais'),
-  promptHTML: `<div class="row"><div class="prompt sentence">${highlightHTML(item.q)}</div><button class="icon-btn" data-say-q>${icons.sound}</button></div>${item.hint ? `<div class="small muted">${esc(item.hint)}</div>` : ''}`,
+  promptHTML: `<div class="row"><div class="prompt sentence">${highlightHTML(item.q)}</div><button class="icon-btn" data-say-q>${icons.sound}</button></div>${item.hint ? `<div class="small muted">${esc(t(item.hint))}</div>` : ''}`,
   models: Array.isArray(item.model) ? item.model : [item.model],
   grades: [t('Bloqué(e)'), t('Hésitant'), t('Fluide'), t('Très naturel')],
 }, done);
@@ -436,7 +436,7 @@ R['story'] = (el, item, done) => {
 
 // Mise en situation : dialogue interactif
 R['scenario'] = (el, item, done) => {
-  el.innerHTML = `<div class="prompt-label">${t('Dialogue interactif')}</div><h2>${esc(item.title)}</h2><p class="muted">${esc(item.situation)}</p><div class="chat"></div><div class="turn"></div>`;
+  el.innerHTML = `<div class="prompt-label">${t('Dialogue interactif')}</div><h2>${esc(item.title)}</h2><p class="muted">${esc(t(item.situation))}</p><div class="chat"></div><div class="turn"></div>`;
   const chat = el.querySelector('.chat'), turnEl = el.querySelector('.turn');
   let i = 0; const usedAll = new Set(); let fluent = 0;
   const next = () => {
@@ -453,7 +453,7 @@ R['scenario'] = (el, item, done) => {
     const last = chat.lastElementChild;
     last.querySelector('[data-rs]').addEventListener('click', () => say(tr.bot, item.gender || 'm'));
     stop(); speak(tr.bot, { gender: item.gender || 'm' });
-    turnEl.innerHTML = `<div class="stack" style="margin-top:12px"><div class="small muted">${t('À toi :')} ${esc(tr.hint)}</div>${answerField({ placeholder: t('Réponds en anglais…'), multiline: false })}
+    turnEl.innerHTML = `<div class="stack" style="margin-top:12px"><div class="small muted">${t('À toi :')} ${esc(t(tr.hint))}</div>${answerField({ placeholder: t('Réponds en anglais…'), multiline: false })}
       <div class="row"><button class="btn" data-send>${t('Répondre')}</button><button class="btn quiet small" data-model>${t('Voir une réponse possible')}</button></div></div>`;
     bindMic(turnEl);
     const f = turnEl.querySelector('.ans');

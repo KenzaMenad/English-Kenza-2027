@@ -46,7 +46,7 @@ export function render(el) {
         const done = ['discover', 'remember', 'speak'].filter(k => state.progress.completed[w[k].id]).length;
         return `<div class="card week">
           <div class="week-head">
-            <div><div class="eyebrow">${t('Semaine')} ${w.week} · ${esc(w.level || '')}</div><div class="h2" style="margin-top:4px">${esc(w.theme)}</div><div class="small muted">${esc(w.focus || '')}</div></div>
+            <div><div class="eyebrow">${t('Semaine')} ${w.week} · ${esc(w.level || '')}</div><div class="h2" style="margin-top:4px">${esc(t(w.theme))}</div><div class="small muted">${esc(t(w.focus || ''))}</div></div>
             <span class="tag ${done === 3 ? 'dark' : ''}">${done}/3</span>
           </div>
           <div class="sessions">
@@ -56,7 +56,7 @@ export function render(el) {
               const isNext = next && next.id === s.id;
               return `<a class="session-tile kind-${k} ${c ? 'done' : ''} ${isNext ? 'next' : ''}" href="#/session/${s.id}">
                 <span class="kind">${t('Jour')} ${i + 1} · ${KINDS[k].label}</span>
-                <span class="name">${esc(k === 'discover' ? s.title : KINDS[k].fr ? t(KINDS[k].fr) + ' : ' + w.theme.toLowerCase() : w.theme)}</span>
+                <span class="name">${esc(k === 'discover' ? s.title : KINDS[k].fr ? t(KINDS[k].fr) + (lang() === 'en' ? ': ' : ' : ') + t(w.theme).toLowerCase() : t(w.theme))}</span>
                 <span class="meta">${c ? `${icons.check} ${t('Terminée le')} ${formatDate(c.date, lang())}` : isNext ? `${icons.arrow} ${t('Prochaine séance')}` : `${state.settings.duration} min`}</span>
               </a>`;
             }).join('')}
@@ -69,7 +69,7 @@ export function render(el) {
       <div class="section-head"><div><div class="eyebrow">${t('La suite de l’année')}</div><div class="h2">${t('Feuille de route 2027')}</div></div></div>
       <p class="muted small" style="max-width:62ch">${t('Les thèmes suivants sont prévus et deviennent plus riches au fil de l’année : phrases plus longues, expressions plus naturelles, conversations plus spontanées. Chaque nouvelle semaine s’ajoute avec un fichier de contenu (Paramètres → Ajouter des semaines), sans rien perdre de ta progression.')}</p>
       <div class="roadmap" style="margin-top:18px"><ul>
-        ${ROADMAP.map(([n, month, theme]) => `<li><b>${t('Sem.')} ${n}</b><span style="flex:1">${esc(theme)}</span><span class="tiny">${available.has(n) ? (lang() === 'en' ? 'available' : 'disponible') : esc(month)}</span></li>`).join('')}
+        ${ROADMAP.map(([n, month, theme]) => `<li><b>${t('Sem.')} ${n}</b><span style="flex:1">${esc(t(theme))}</span><span class="tiny">${available.has(n) ? (lang() === 'en' ? 'available' : 'disponible') : esc(t(month))}</span></li>`).join('')}
       </ul></div>
     </div>`;
   const sum = () => {

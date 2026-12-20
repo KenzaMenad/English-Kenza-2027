@@ -86,7 +86,7 @@ export function render(el, params) {
     <div class="section">
       <div class="section-head"><div><div class="eyebrow">${t('Dialogues interactifs')}</div><div class="h2">${t('Mises en situation')}</div></div></div>
       <div class="list">${weeks.filter(w => w.speak && w.speak.scenario).map(w => `<button class="list-item" data-scenario="${w.week}" style="width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left">
-        <span class="tag">${t('Sem.')} ${w.week}</span><div class="grow"><div class="title">${esc(w.speak.scenario.title)}</div><div class="sub">${esc(w.speak.scenario.situation)}</div></div>${icons.arrow}</button>`).join('')}</div>
+        <span class="tag">${t('Sem.')} ${w.week}</span><div class="grow"><div class="title">${esc(w.speak.scenario.title)}</div><div class="sub">${esc(t(w.speak.scenario.situation))}</div></div>${icons.arrow}</button>`).join('')}</div>
     </div>`;
 
   const results = el.querySelector('.results');

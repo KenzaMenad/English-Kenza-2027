@@ -39,7 +39,7 @@ export function render(el) {
         ${next ? `
           <div>
             <div class="serif italic muted" style="font-size:20px">${t('Jour')} ${kind.day} · ${kind.label}</div>
-            <div class="h1" style="margin:4px 0 8px">${esc(next.kind === 'discover' ? next.data.title : next.weekObj.theme)}</div>
+            <div class="h1" style="margin:4px 0 8px">${esc(next.kind === 'discover' ? next.data.title : t(next.weekObj.theme))}</div>
             <div class="muted">${esc(t(kind.desc))} · ${state.settings.duration} min</div>
           </div>
           <div class="row wrap">

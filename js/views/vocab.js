@@ -25,7 +25,7 @@ export function render(el, [id]) {
     <div class="section stack" style="margin-top:28px">
       <div class="search-row">
         <input type="search" data-q placeholder="${t('Rechercher en anglais ou en français')}" value="${esc(filters.q)}">
-        <select data-theme style="max-width:240px"><option value="all">${t('Tous les thèmes')}</option>${themes.map(th => `<option ${filters.theme === th ? 'selected' : ''}>${esc(th)}</option>`).join('')}</select>
+        <select data-theme style="max-width:240px"><option value="all">${t('Tous les thèmes')}</option>${themes.map(th => `<option ${filters.theme === th ? 'selected' : ''} value="${esc(th)}">${esc(t(th))}</option>`).join('')}</select>
         <select data-sort style="max-width:220px">
           <option value="recent" ${filters.sort === 'recent' ? 'selected' : ''}>${t('Plus récents')}</option>
           <option value="weak" ${filters.sort === 'weak' ? 'selected' : ''}>${t('Moins bien maîtrisés')}</option>
@@ -58,7 +58,7 @@ export function render(el, [id]) {
       return `<a class="list-item" href="#/vocab/${encodeURIComponent(w.id)}">
         <span class="status-dot st-${st}" title="${statusLabel(st)}"></span>
         <div class="grow"><div class="title">${esc(w.en)}</div><div class="sub">${esc(w.fr)}</div></div>
-        <span class="tiny muted" style="text-align:right">${esc(w.theme)}<br>${r === null ? t('jamais révisé') : Math.round(r * 100) + ' %'}</span>
+        <span class="tiny muted" style="text-align:right">${esc(t(w.theme))}<br>${r === null ? t('jamais révisé') : Math.round(r * 100) + ' %'}</span>
       </a>`;
     }).join('') : `<div class="empty small">${t('Aucun mot ne correspond à ces filtres.')}</div>`;
   };
@@ -85,14 +85,14 @@ function detail(el, id) {
     <div class="word-detail section" style="margin-top:20px">
       <div class="row between wrap" style="align-items:flex-start">
         <div>
-          <div class="eyebrow">${esc(w.theme)}</div>
+          <div class="eyebrow">${esc(t(w.theme))}</div>
           <div class="term" style="margin-top:6px">${esc(w.en)}</div>
           ${w.ipa ? `<div class="ipa" style="font-size:15px;margin-top:6px">${esc(w.ipa)}</div>` : ''}
         </div>
         <button class="icon-btn large" data-say aria-label="${t('Écouter')}">${icons.sound}</button>
       </div>
       <div style="font-size:20px;margin-top:18px">${esc(w.fr)}</div>
-      ${w.use ? `<p class="muted">${esc(w.use)}</p>` : ''}
+      ${w.use ? `<p class="muted">${esc(t(w.use))}</p>` : ''}
     </div>
     <div class="grid two section" style="margin-top:28px">
       <div class="card stack tone-auto">

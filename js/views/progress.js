@@ -56,7 +56,7 @@ export function render(el) {
     </div>
 
     ${Object.keys(themes).length ? `<div class="card section" style="margin-top:16px"><div class="eyebrow">${t('Par thème : mots bien ancrés')}</div>
-      <div class="bars-h" style="margin-top:12px">${Object.entries(themes).map(([th, x]) => `<div class="bar"><span>${esc(th)}</span><span class="track"><i style="width:${x.m / x.n * 100}%"></i></span><span class="small" style="text-align:right">${x.m}/${x.n}</span></div>`).join('')}</div></div>` : ''}
+      <div class="bars-h" style="margin-top:12px">${Object.entries(themes).map(([th, x]) => `<div class="bar"><span>${esc(t(th))}</span><span class="track"><i style="width:${x.m / x.n * 100}%"></i></span><span class="small" style="text-align:right">${x.m}/${x.n}</span></div>`).join('')}</div></div>` : ''}
 
     <div class="card section" style="margin-top:16px">
       <div class="row between wrap"><div><div class="eyebrow">${t('Niveau estimé (CECRL)')}</div>

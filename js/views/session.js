@@ -86,7 +86,7 @@ function discover(el, s) {
       el.innerHTML = `${header()}
         <div class="eyebrow">${t('Semaine')} ${w.week} · ${t('Jour')} 1 · Discover</div>
         <h1>${esc(d.title)}</h1>
-        <p class="lead">${esc(d.situation)}</p>
+        <p class="lead">${esc(t(d.situation))}</p>
         <div class="row wrap" style="margin-top:20px">${Object.values(d.speakers).map(sp => `<span class="tag">${esc(sp.name)}</span>`).join('')}<span class="tag">${d.lines.length} ${t('répliques')}</span><span class="tag">${d.vocab.length} ${t('mots et expressions')}</span></div>
         <div class="card section" style="margin-top:32px">
           <div class="eyebrow">${t('Comment travailler ce dialogue')}</div>
@@ -286,7 +286,7 @@ function discover(el, s) {
               <button class="icon-btn small" data-say="${esc(v.en.replace(/[…]/g, ''))}" aria-label="${t('Écouter')}">${icons.sound}</button>
             </div>
             <div class="fr">${esc(v.fr)}</div>
-            <div class="use">${esc(v.use)}</div>
+            <div class="use">${esc(t(v.use))}</div>
             ${examplesFor({ en: v.en }).map(x => `<div class="ex"><span>${esc(x.en)}</span> <button class="icon-btn small" data-say="${esc(x.en)}" style="vertical-align:middle;width:26px;height:26px" aria-label="${t('Écouter l’exemple')}">${icons.sound}</button>${x.fr ? `<div class="tiny muted">${esc(x.fr)}</div>` : ''}</div>`).join('')}
             ${v.def ? `<div class="tiny muted">${esc(v.def)}</div>` : ''}
           </div>`;
@@ -401,7 +401,7 @@ function practice(el, s) {
     : t('Objectif : utiliser les mots spontanément. Réponds à voix haute avec le micro si ton navigateur le permet, sinon écris ta réponse, puis compare avec une formulation naturelle.');
   el.innerHTML = `<div class="session-head"><a class="icon-btn" href="#/program" aria-label="${t('Quitter')}">${icons.close}</a><div class="progress"><i style="width:0%"></i></div></div>
     <div class="eyebrow">${t('Semaine')} ${s.week} · ${t('Jour')} ${kind.day} · ${kind.label}</div>
-    <h1>${esc(s.weekObj.theme)}</h1>
+    <h1>${esc(t(s.weekObj.theme))}</h1>
     <p class="lead">${intro}</p>
     ${added ? `<div class="notice" style="margin-top:20px">${t('Les {n} mots de la séance Discover ont été ajoutés à ton dictionnaire pour cette séance.', { n: added })}</div>` : ''}
     <div class="row wrap" style="margin-top:24px"><span class="tag">≈ ${state.settings.duration} min</span>${s.kind === 'remember' ? `<span class="tag">${t('Rappel actif')}</span><span class="tag">${t('Révisions intégrées')}</span>` : `<span class="tag">${t('Micro ou écrit')}</span><span class="tag">${t('Dialogue interactif')}</span>`}</div>
@@ -409,7 +409,7 @@ function practice(el, s) {
   el.querySelector('[data-start]').addEventListener('click', () => {
     const items = s.kind === 'remember' ? buildRemember(s) : buildSpeak(s);
     runExercises(el, items, {
-      eyebrow: `${kind.label} · ${s.weekObj.theme}`,
+      eyebrow: `${kind.label} · ${t(s.weekObj.theme)}`,
       onExit: () => { location.hash = '#/program'; },
       onFinish: r => finishScreen(el, s, r),
     });
