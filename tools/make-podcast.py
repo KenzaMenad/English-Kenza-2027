@@ -4,7 +4,7 @@ import numpy as np
 from kokoro_onnx import Kokoro
 root = sys.argv[1]; weeks_json = sys.argv[2]; model_dir = sys.argv[3]
 weeks = json.load(open(weeks_json))
-k = Kokoro(os.path.join(model_dir, 'kokoro-v1.0.int8.onnx'), os.path.join(model_dir, 'voices-v1.0.bin'))
+k = Kokoro(os.path.join(model_dir, 'kokoro-v1.0.onnx'), os.path.join(model_dir, 'voices-v1.0.bin'))
 SR = 24000
 VOICE = {'f': 'af_heart', 'm': 'am_michael', 'f2': 'af_bella', 'm2': 'am_puck'}
 manifest = json.load(open(os.path.join(root, 'audio/index.json')))

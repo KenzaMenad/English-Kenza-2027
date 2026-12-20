@@ -59,14 +59,14 @@ js/content/*.js             semaines 1-4, phrasebook, test de niveau
 
 Toutes les phrases du programme (dialogues, vocabulaire, exemples, exercices, phrasebook, test) sont pré-enregistrées
 en MP3 dans `audio/` avec **Kokoro** (modèle de synthèse neuronale open source, licence Apache 2.0) :
-voix `af_heart` (Emma et voix féminines), `am_michael` (voix masculines), `af_bella` (3e personnage).
+voix `af_heart` (Emma), `af_bella` (Maria, Sarah, serveuse), `am_fenrir` (Jake), `am_liam` (Ryan) ; modèle complet (non quantifié) ; les questions passent par `tools/intonation.py` (montée finale des questions fermées, analyse/resynthèse WORLD, paquet `pyworld`).
 `audio/index.json` associe « genre|phrase normalisée » au fichier. Si une phrase n'a pas d'enregistrement
 (mot ajouté à la main, semaine importée), l'app utilise la synthèse vocale de l'appareil.
 Paramètres → Audio → Voix permet de choisir la voix de l'appareil à la place.
 
 Pour enregistrer de nouvelles semaines : `node tools/collect-phrases.mjs . > phrases.json`, puis
 `python tools/make-audio.py audio phrases.json` (paquets `kokoro-onnx soundfile numpy`, ffmpeg, et les fichiers
-`kokoro-v1.0.int8.onnx` et `voices-v1.0.bin` des releases GitHub de thewh1teagle/kokoro-onnx).
+`kokoro-v1.0.onnx` et `voices-v1.0.bin` des releases GitHub de thewh1teagle/kokoro-onnx).
 
 ## Apprendre plus vite (v3)
 

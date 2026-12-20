@@ -7,7 +7,7 @@ export default {
     id: "w2-discover",
     title: "So, how's work?",
     situation: "Dans un café de Chicago, Emma tombe par hasard sur Ryan, un vieil ami de Boston de passage pour le travail. Ils prennent vingt minutes pour se donner des nouvelles. Repère les mots de la semaine dernière qui reviennent (ils sont soulignés).",
-    speakers: { E: { name: "Emma", gender: "f" }, R: { name: "Ryan", gender: "m" } },
+    speakers: { E: { name: "Emma", gender: "f" }, R: { name: "Ryan", gender: "m2" } },
     lines: [
       { s: "R", en: "Emma? No way! What are you doing here?", fr: "Emma ? Pas possible ! Qu'est-ce que tu fais ici ?" },
       { s: "E", en: "Ryan! I live here now. I moved a few months ago. It's so good to see you!", fr: "Ryan ! J'habite ici maintenant. J'ai déménagé il y a quelques mois. Ça me fait tellement plaisir de te voir !" },
@@ -119,7 +119,7 @@ export default {
     scenario: {
       title: "Catching up with an old friend",
       partner: "Ryan",
-      gender: "m",
+      gender: "m2",
       situation: "Tu croises Ryan, un ami que tu n'as pas vu depuis longtemps. Il te demande comment se passe ton travail.",
       turns: [
         { bot: "Hey! Long time no see! How have you been?", hint: "Dis que tu vas bien, mais que tu es débordée.", model: "Hey! I've been good, but I'm pretty swamped at work." },
