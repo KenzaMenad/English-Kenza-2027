@@ -119,6 +119,7 @@ export function render(el, params) {
   const id = params[0];
   if (id === 'new') return editor(el, null, allKinds()[params[1]] ? params[1] : 'diary');
   if (id === 'col') return collectionPage(el, params[1]);
+  if (id === 'cycle') return import('./cycle.js').then(m => m.render(el));
   if (id) return editor(el, id);
   list(el);
 }
@@ -161,6 +162,11 @@ function collectionPage(el, cid) {
   });
 }
 
+function cycleNote() {
+  const ps = (state.cycle && state.cycle.periods) || [];
+  return ps.length ? t('{n} date(s) notée(s)', { n: ps.length }) : '';
+}
+
 function list(el) {
   const entries = state.journal || [];
   const KS = allKinds();
@@ -179,6 +185,11 @@ function list(el) {
         <div class="small" style="margin-top:10px;font-weight:600">${icons.plus} ${t('Nouvelle page')}</div>
       </a>`;
     }).join('')}</div>
+    <a class="card tone-coral journal-kind cyc-card" href="#/journal/cycle" style="margin-top:16px">
+      <div class="row between" style="align-items:flex-start">${icons.calendar}<span class="tiny muted">${cycleNote()}</span></div>
+      <h3 style="margin-top:10px;font-size:17px">${t('Mon cycle')} <span class="tiny muted" style="font-weight:400">· my cycle</span></h3>
+      <div class="small muted" style="margin-top:4px">${t('Règles, ovulation et fenêtre fertile, calculées automatiquement.')}</div>
+    </a>
     <div class="h2 section" style="margin-top:32px">${t('Mes collections')}</div>
     <div class="grid two section" style="margin-top:12px">${cols().map(c => {
       const K = KS['c:' + c.id];

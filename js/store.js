@@ -45,6 +45,7 @@ export async function load() {
   state.manualQueue = meta.manualQueue || [];
   state.packs = meta.packs || [];
   state.journal = meta.journal || [];
+  state.cycle = meta.cycle || { periods: [] };
 }
 
 export function saveSettings(patch) {
@@ -62,6 +63,9 @@ export function saveJournal(entry) {
   saveMeta('journal');
   emit();
 }
+// ---------- Mon cycle (journal) ----------
+export function saveCycle(c) { state.cycle = c; saveMeta('cycle'); emit(); }
+
 export function deleteJournal(id) {
   state.journal = (state.journal || []).filter(e => e.id !== id);
   saveMeta('journal');
@@ -230,6 +234,7 @@ export function exportData() {
     manualQueue: state.manualQueue,
     packs: state.packs,
     journal: state.journal || [],
+    cycle: state.cycle || { periods: [] },
     words: [...state.words.values()],
   }, null, 2);
 }
@@ -246,6 +251,7 @@ export async function importData(json) {
   await db.put('meta', data.manualQueue || [], 'manualQueue');
   await db.put('meta', data.packs || [], 'packs');
   await db.put('meta', data.journal || [], 'journal');
+  await db.put('meta', data.cycle || { periods: [] }, 'cycle');
   await load();
   emit();
 }

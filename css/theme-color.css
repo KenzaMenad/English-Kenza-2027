@@ -205,3 +205,4 @@ html[data-theme="color"] .card.tone-auto { --violet: var(--c); --violet-d: var(-
 html[data-theme="color"] .card.tone-auto svg, html[data-theme="color"] .card.tone-auto .eyebrow { color: var(--cd); }
 html[data-theme="color"] .card.tone-auto > svg { width: 26px; height: 26px; flex: none; }
 html[data-theme="color"] .card.tone-auto .num { color: var(--cd); }
+html[data-theme="color"] { --cyc-period: #E8646B; --cyc-fertile: #CDEFEA; --cyc-ov: #3FB1A6; }
