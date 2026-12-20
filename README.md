@@ -86,3 +86,7 @@ Nouvelle semaine : ajouter `js/content/weekN.js` et l'importer dans `js/content/
 ## Notation et correction
 - `js/pronounce.js` : note la prononciation (reconnaissance vocale du navigateur, comparaison mot à mot). Sur iPhone, il faut Siri et Dictée activés.
 - `js/grammar.js` : bouton « Corriger ma phrase » via l'API gratuite LanguageTool (api.languagetool.org). Seule la phrase est envoyée, au moment du clic.
+
+## Licence
+
+Tous droits réservés. Voir [LICENSE](LICENSE). Aucune réutilisation sans autorisation écrite.
