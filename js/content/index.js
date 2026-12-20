@@ -7,7 +7,8 @@ import week5 from './week5.js';
 import week6 from './week6.js';
 import week7 from './week7.js';
 import week8 from './week8.js';
-import { state } from '../store.js';
+import { state, wordId } from '../store.js';
+import { EXAMPLES } from './examples.js';
 
 export const BUILTIN_WEEKS = [week1, week2, week3, week4, week5, week6, week7, week8];
 
@@ -111,3 +112,29 @@ export const QUOTES = [
   ['Say it out loud. Your voice deserves practice too.', 'Dis-le à voix haute : ta voix mérite aussi de s’entraîner.'],
   ['Consistency beats intensity.', 'La régularité l’emporte sur l’intensité.'],
 ];
+
+// Deux exemples par mot : [{ en, fr }]. Mots du programme : exemples intégrés ;
+// mots ajoutés à la main : ceux saisis par l'utilisateur.
+const stripBr = s => String(s || '').replace(/\[|\]/g, '');
+let exIndex = null;
+function buildExIndex() {
+  exIndex = new Map();
+  for (const w of allWeeks()) for (const v of w.discover.vocab) {
+    const e = EXAMPLES[v.en];
+    const list = [];
+    if (v.ex) list.push({ en: stripBr(v.ex), fr: (e && e[0]) || v.exFr || '' });
+    if (e && e[1]) list.push({ en: stripBr(e[1][0]), fr: e[1][1] || '' });
+    if (v.ex2) list.push({ en: stripBr(v.ex2), fr: v.ex2Fr || '' });
+    exIndex.set(wordId(v.en), list.slice(0, 2));
+  }
+}
+export function examplesFor(word) {
+  if (!word) return [];
+  if (!exIndex) buildExIndex();
+  const built = exIndex.get(word.id || wordId(word.en));
+  if (built && built.length) return built;
+  const list = [];
+  if (word.ex) list.push({ en: stripBr(word.ex), fr: word.exFr || '' });
+  if (word.ex2) list.push({ en: stripBr(word.ex2), fr: word.ex2Fr || '' });
+  return list;
+}

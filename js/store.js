@@ -66,6 +66,7 @@ export function addWord(entry, source = 'custom') {
     ipa: entry.ipa || '',
     ex: entry.ex || '',
     exFr: entry.exFr || '',
+    ex2: entry.ex2 || '',
     theme: entry.theme || 'Mes mots',
     match: entry.match || null,
     source,

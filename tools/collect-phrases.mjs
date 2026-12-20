@@ -24,6 +24,8 @@ for (const n of nums) {
   const sc = s.scenario;
   for (const tr of sc.turns) { add(sc.gender || 'm', tr.bot); add('f', tr.model); }
 }
+const { EXAMPLES } = await import(`${root}/js/content/examples.js`);
+for (const e of Object.values(EXAMPLES)) if (e[1]) add('f', e[1][0]);
 const { PHRASEBOOK } = await import(`${root}/js/content/phrasebook.js`);
 for (const p of PHRASEBOOK) { add('f', p.en); (p.variants || []).forEach(v => add('f', v[0])); (p.convo || []).forEach(([s, l]) => add(s === 'A' ? 'm' : 'f', l)); (p.keys || []).forEach(k => add('f', k[0])); }
 const PL = await import(`${root}/js/content/placement.js`);

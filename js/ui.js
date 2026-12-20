@@ -4,6 +4,7 @@ import { state, addToManualQueue } from './store.js';
 import { status, STATUS_LABEL, successRate } from './srs.js';
 import { say } from './speech.js';
 import { t, lang } from './i18n.js';
+import { examplesFor } from './content/index.js';
 
 export function toast(msg, ms = 2600) {
   document.querySelectorAll('.toast').forEach(x => x.remove());
@@ -64,7 +65,7 @@ export function wordPopover(anchor, wordOrEntry, { known = true } = {}) {
     <dl>
       ${w.fr ? `<dt>${t('Sens')}</dt><dd><b style="font-weight:500">${esc(w.fr)}</b></dd>` : ''}
       ${w.def ? `<dt>${t('Définition')}</dt><dd>${esc(w.def)}</dd>` : ''}
-      ${w.ex ? `<dt>${t('Exemple')}</dt><dd class="italic">${esc(w.ex)}</dd>` : ''}
+      ${(() => { const xs = examplesFor(w); return xs.length ? `<dt>${xs.length > 1 ? t('Exemples') : t('Exemple')}</dt>${xs.map(x => `<dd class="italic">${esc(x.en)}${x.fr ? `<div class="tiny muted" style="font-style:normal">${esc(x.fr)}</div>` : ''}</dd>`).join('')}` : ''; })()}
       ${known && w.addedAt ? `<dt>${t('Appris le')}</dt><dd>${formatDate(w.addedAt, lang())}</dd>` : ''}
       ${st ? `<dt>${t('Maîtrise')}</dt><dd><span class="status-dot st-${st}"></span>${statusLabel(st)}${rate ? ` · ${rate}` : ''}</dd>` : ''}
     </dl>

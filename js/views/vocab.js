@@ -7,6 +7,7 @@ import { modal, toast, confirmModal, statusLabel } from '../ui.js';
 import { say } from '../speech.js';
 import { highlightHTML } from '../highlight.js';
 import { clean } from '../exercises.js';
+import { examplesFor } from '../content/index.js';
 
 const STATUSES = ['all', 'new', 'learning', 'review', 'mastered'];
 let filters = { q: '', status: 'all', theme: 'all', sort: 'recent' };
@@ -78,6 +79,7 @@ function detail(el, id) {
   if (!w) { el.innerHTML = `<div class="empty"><div class="serif">${t('Mot introuvable')}</div><a class="btn ghost" href="#/vocab">${t('Vocabulaire')}</a></div>`; return; }
   const st = status(w);
   const r = successRate(w);
+  const exs = examplesFor(w);
   el.innerHTML = `
     <a class="btn quiet" href="#/vocab" style="padding-left:0">${icons.back} ${t('Vocabulaire')}</a>
     <div class="word-detail section" style="margin-top:20px">
@@ -95,8 +97,7 @@ function detail(el, id) {
     <div class="grid two section" style="margin-top:28px">
       <div class="card stack">
         ${w.def ? `<div><div class="eyebrow">${t('Définition')}</div><div style="margin-top:6px">${esc(w.def)}</div></div>` : ''}
-        ${w.ex ? `<div><div class="eyebrow">${t('Exemple')}</div><div class="row" style="margin-top:6px;align-items:flex-start"><div class="italic" style="flex:1">${highlightHTML(clean(w.ex))}</div><button class="icon-btn small" data-say-ex>${icons.sound}</button></div></div>` : ''}
-        ${w.exFr ? `<div class="small muted">${esc(w.exFr)}</div>` : ''}
+        ${exs.length ? `<div><div class="eyebrow">${exs.length > 1 ? t('Exemples') : t('Exemple')}</div>${exs.map((x, i) => `<div class="ex-item"><div class="row" style="align-items:flex-start"><span class="ex-num">${i + 1}</span><div style="flex:1"><div class="italic">${highlightHTML(x.en)}</div>${x.fr ? `<div class="small muted">${esc(x.fr)}</div>` : ''}</div><button class="icon-btn small" data-say-ex="${i}" aria-label="${t('Écouter l’exemple')}">${icons.sound}</button></div></div>`).join('')}</div>` : ''}
         <div><div class="eyebrow">${t('Mes phrases')}</div>
           ${(w.mine || []).map((m, i) => `<div class="row" style="margin-top:6px;align-items:flex-start"><div style="flex:1">${highlightHTML(m.text)}</div><button class="icon-btn small" data-say-mine="${i}">${icons.sound}</button><button class="icon-btn small" data-del-mine="${i}" aria-label="${t('Supprimer')}">${icons.trash}</button></div>`).join('') || `<div class="small muted" style="margin-top:6px">${t('Écris une phrase sur ta vie avec ce mot : elle reviendra dans tes révisions.')}</div>`}
           <div class="correct-wrap"><form class="row" data-mine-form style="margin-top:10px"><input type="text" name="m" placeholder="${t('Ma phrase avec « {w} »…', { w: esc(w.en) })}" autocomplete="off" style="flex:1"><button class="btn small" type="submit">${t('Ajouter')}</button></form>
@@ -118,7 +119,7 @@ function detail(el, id) {
       <button class="btn quiet" data-del>${icons.trash} ${t('Supprimer')}</button>
     </div>`;
   el.querySelector('[data-say]').addEventListener('click', () => say(w.en.replace(/[…]/g, '')));
-  el.querySelector('[data-say-ex]')?.addEventListener('click', () => say(clean(w.ex)));
+  el.querySelectorAll('[data-say-ex]').forEach(b => b.addEventListener('click', () => say(exs[+b.dataset.sayEx].en)));
   el.querySelectorAll('[data-say-mine]').forEach(b => b.addEventListener('click', () => say(w.mine[+b.dataset.sayMine].text)));
   el.querySelectorAll('[data-del-mine]').forEach(b => b.addEventListener('click', () => { updateWord(w.id, { mine: w.mine.filter((_, i) => i !== +b.dataset.delMine) }); detail(el, id); }));
   el.querySelector('[data-mine-form]').addEventListener('submit', e => {
@@ -147,7 +148,8 @@ export function openWordForm(prefill = {}, existingId = null) {
       ${f('fr', t('Traduction française *'), prefill.fr, 'ex. trouver, comprendre')}
       ${f('def', t('Définition ou explication'), prefill.def, 'To find the answer after thinking.')}
       ${f('ipa', t('Prononciation (phonétique)'), prefill.ipa, '/ˌfɪɡjɚ ˈaʊt/')}
-      ${f('ex', t('Exemple de phrase'), clean(prefill.ex), 'I can’t figure out this problem.', true)}
+      ${f('ex', t('Exemple de phrase 1'), clean(prefill.ex), 'I can’t figure out this problem.', true)}
+      ${f('ex2', t('Exemple de phrase 2'), clean(prefill.ex2), 'We’ll figure it out together.', true)}
       ${f('theme', t('Thème'), prefill.theme || t('Mes mots'))}
     </form>`,
     actions: [
@@ -162,7 +164,7 @@ export function openWordForm(prefill = {}, existingId = null) {
         },
         value: ov => {
           const get = n => ov.querySelector(`[name=${n}]`).value.trim();
-          const data = { en: get('en'), fr: get('fr'), def: get('def'), ipa: get('ipa'), ex: get('ex'), theme: get('theme') || t('Mes mots') };
+          const data = { en: get('en'), fr: get('fr'), def: get('def'), ipa: get('ipa'), ex: get('ex'), ex2: get('ex2'), theme: get('theme') || t('Mes mots') };
           if (existingId) { updateWord(existingId, data); toast(t('Mot mis à jour')); }
           else { addWord({ ...data, use: prefill.use || '' }); toast(t('Ajouté à ton dictionnaire')); }
           return data;

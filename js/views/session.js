@@ -1,5 +1,5 @@
 import { state, addWords, completeSession, saveSettings, dueWords } from '../store.js';
-import { sessionById, weekVocab, KINDS, nextSession, timedItems, shadowItems } from '../content/index.js';
+import { examplesFor, sessionById, weekVocab, KINDS, nextSession, timedItems, shadowItems } from '../content/index.js';
 import { icons } from '../icons.js';
 import { esc, shuffle, sample, h } from '../util.js';
 import { t } from '../i18n.js';
@@ -287,7 +287,7 @@ function discover(el, s) {
             </div>
             <div class="fr">${esc(v.fr)}</div>
             <div class="use">${esc(v.use)}</div>
-            <div class="ex"><span>${esc(clean(v.ex))}</span> <button class="icon-btn small" data-say="${esc(clean(v.ex))}" style="vertical-align:middle;width:26px;height:26px" aria-label="${t('Écouter l’exemple')}">${icons.sound}</button></div>
+            ${examplesFor({ en: v.en }).map(x => `<div class="ex"><span>${esc(x.en)}</span> <button class="icon-btn small" data-say="${esc(x.en)}" style="vertical-align:middle;width:26px;height:26px" aria-label="${t('Écouter l’exemple')}">${icons.sound}</button>${x.fr ? `<div class="tiny muted">${esc(x.fr)}</div>` : ''}</div>`).join('')}
             ${v.def ? `<div class="tiny muted">${esc(v.def)}</div>` : ''}
           </div>`;
         }).join('')}
