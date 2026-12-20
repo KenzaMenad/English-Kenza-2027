@@ -93,7 +93,9 @@ export function weekOfWord(w) {
   const m = /^w(\d+)-/.exec(w.source || '');
   if (m) return +m[1];
   const s = w.source && sessionById(w.source);
-  return s ? s.week : null;
+  if (s) return s.week;
+  // Mots ajoutés par l'utilisatrice sans semaine (journal, anciennes versions) : semaine en cours.
+  return currentWeek();
 }
 
 // Recherche d'une entrée de contenu (pour un mot cliqué dans un dialogue)

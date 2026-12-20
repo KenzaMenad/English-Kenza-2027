@@ -878,4 +878,6 @@ export const EN = {
   "Rechercher · tous les mots": "Search · all words",
   "Faite aujourd’hui ✓ · prochaine :": "Done today ✓ · next:",
   "voir": "see",
+  "Voir le mot": "See the word",
+  "Ajouté dans Vocabulaire → Semaine {n}": "Added to Vocabulary → Week {n}",
 };

@@ -7,6 +7,7 @@ import { speak, stop } from '../speech.js';
 import { hasAI, aiJournalCheck, aiJournalNatural, basicJournalCheck } from '../grammar.js';
 import { toast, confirmModal, modal } from '../ui.js';
 import { bindMic } from '../exercises.js';
+import { currentWeek } from '../content/index.js';
 
 // Les catégories du carnet. desc = consigne donnée à l'IA ; list = une ligne par élément, à cocher une fois validée.
 export const KINDS = {
@@ -393,15 +394,15 @@ function editor(el, id, newKind = 'diary') {
       <div class="row between"><div class="eyebrow">${t('Comment un Américain l’aurait dit')}</div><button class="icon-btn" data-say-nat aria-label="${t('Écouter')}">${icons.sound}</button></div>
       <div class="journal-nat-text">${esc(n.natural || '').replace(/\n/g, '<br>')}</div>
       ${n.notes.length ? `<div><div class="eyebrow" style="margin-top:8px">${t('Ce qui change')}</div><ul class="corr-list" style="margin-top:6px">${n.notes.map(x => `<li><span class="muted">${esc(x.from || '')}</span> → <b class="corr-fix">${esc(x.to || '')}</b><div class="tiny muted">${esc(x.why || '')}</div></li>`).join('')}</ul></div>` : ''}
-      ${n.expressions.length ? `<div><div class="eyebrow" style="margin-top:8px">${t('Expressions à retenir')}</div>${n.expressions.map((x, i) => `<div class="row between" style="margin-top:6px;align-items:center"><div><b>${esc(x.en)}</b> <span class="small muted">${esc(x.fr || '')}</span></div><button class="btn ghost small" data-addexp="${i}" ${state.words.has(wordId(x.en)) ? 'disabled' : ''}>${state.words.has(wordId(x.en)) ? t('Déjà dans mon vocabulaire') : t('Ajouter')}</button></div>`).join('')}</div>` : ''}
+      ${n.expressions.length ? `<div><div class="eyebrow" style="margin-top:8px">${t('Expressions à retenir')}</div>${n.expressions.map((x, i) => `<div class="row between" style="margin-top:6px;align-items:center"><div><b>${esc(x.en)}</b> <span class="small muted">${esc(x.fr || '')}</span></div>${state.words.has(wordId(x.en)) ? `<a class="btn quiet small" href="#/vocab/${encodeURIComponent(wordId(x.en))}">${t('Voir le mot')} ${icons.arrow}</a>` : `<button class="btn ghost small" data-addexp="${i}">${t('Ajouter')}</button>`}</div>`).join('')}</div>` : ''}
     </div>
     <div class="row wrap" style="margin-top:16px;gap:10px"><a class="btn" href="#/journal/new/${kind}">${t('Nouvelle page')}</a><a class="btn ghost" href="${home}">${K.custom ? esc(K.custom.title) : KINDS[kindOf(entry)] ? esc(t(K.label)) : t('Mon journal')}</a></div>`;
     box.querySelector('[data-say-nat]').addEventListener('click', () => { stop(); speak(n.natural, { gender: 'f' }); });
     box.querySelectorAll('[data-addexp]').forEach(b => b.addEventListener('click', () => {
       const x = n.expressions[+b.dataset.addexp];
-      addWord({ en: x.en, fr: x.fr || '', ex: n.natural.split(/(?<=[.!?])\s+/).find(s => s.toLowerCase().includes(x.en.toLowerCase())) || '', theme: 'Mon journal' }, 'journal');
-      b.disabled = true; b.textContent = t('Ajouté');
-      toast(t('Ajouté à ton dictionnaire'));
+      addWord({ en: x.en, fr: x.fr || '', ex: n.natural.split(/(?<=[.!?])\s+/).find(s => s.toLowerCase().includes(x.en.toLowerCase())) || '', theme: 'Mon journal', week: currentWeek() }, 'journal');
+      const a = document.createElement('a'); a.className = 'btn quiet small'; a.href = '#/vocab/' + encodeURIComponent(wordId(x.en)); a.innerHTML = t('Voir le mot') + ' ' + icons.arrow; b.replaceWith(a);
+      toast(t('Ajouté dans Vocabulaire → Semaine {n}', { n: currentWeek() }));
     }));
   }
 
