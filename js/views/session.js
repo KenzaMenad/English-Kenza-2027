@@ -151,6 +151,7 @@ function discover(el, s) {
         }).join('')}
       </div>
       <p class="tiny muted" style="margin-top:20px">${t('Synchronisation phrase par phrase : chaque réplique est lue séparément et mise en évidence pendant sa lecture.')}</p>
+      <a class="card tone-apricot shadow-cta" href="#/shadow/${s.id}" style="margin-top:20px;display:flex;gap:12px;align-items:center;text-decoration:none">${icons.mic}<div class="grow"><b>${t('Shadowing de ce dialogue')}</b><div class="small muted">${t('Répète chaque réplique juste après la voix : l’app te note mot à mot.')}</div></div>${icons.arrow}</a>
       <div class="row" style="margin-top:24px"><button class="btn ghost" data-back>${t('Retour')}</button><button class="btn" data-next>${t('Découvrir le vocabulaire')} ${icons.arrow}</button></div>
       <div class="float-player" role="group" aria-label="${t('Lecture')}">
         <button class="icon-btn" data-fprev aria-label="${t('Phrase précédente')}">${icons.prev}</button>
@@ -334,7 +335,8 @@ function discover(el, s) {
     sample(ids, 2).forEach(id => items.push({ kind: 'flash-fr', wordId: id }));
     const lines = sample(d.lines.filter(l => l.en.split(' ').length <= 12), 2);
     lines.forEach(l => items.push({ kind: 'listen', en: l.en, fr: l.fr, gender: genderOf(l) }));
-    shadowItems([w], 1).forEach(x => items.push(x));
+    // Shadowing de répliques de CE dialogue
+    sample(d.lines.filter(l => l.en.split(' ').length <= 16), 3).forEach(l => items.push({ kind: 'shadow', en: l.en, fr: l.fr, gender: genderOf(l) }));
     // Deux mots à s'approprier : une phrase sur sa propre vie
     sample(ids.filter(id => !(state.words.get(id).mine || []).length), 2).forEach(id => items.push({ kind: 'mine', wordId: id }));
     el.innerHTML = '';
@@ -388,6 +390,8 @@ function buildRemember(s) {
   // 4. Compréhension orale
   const disc = s.weekObj.discover;
   sample(disc.lines.filter(l => l.en.split(' ').length <= 14), scaleCount(2)).forEach(l => items.push({ kind: 'listen', en: l.en, fr: l.fr, gender: (disc.speakers[l.s] || {}).gender || 'f' }));
+  // 4 bis. Shadowing des phrases d'exemple des mots de la semaine (prononciation + mots en contexte)
+  sample(weekVocab(s.week).filter(v => v.ex), scaleCount(2)).forEach(v => items.push({ kind: 'shadow', en: v.ex.replace(/\[|\]/g, ''), fr: '', gender: 'f' }));
   // 5. Nouveaux contextes, traduction, reformulation
   sample(d.context || [], scaleCount(3)).forEach(c => items.push({ kind: 'context', ...c }));
   sample(d.translate || [], scaleCount(4)).forEach(c => items.push({ kind: 'translate', ...c }));
@@ -407,7 +411,7 @@ function buildSpeak(s) {
   sample(d.quick || [], scaleCount(3)).forEach(q => items.push({ kind: 'translate', speak: true, ...q }));
   // Réflexes : quelques secondes pour dire la phrase
   timedItems([s.weekObj], scaleCount(4)).forEach(x => items.push(x));
-  shadowItems([s.weekObj], scaleCount(2)).forEach(x => items.push(x));
+  shadowItems([s.weekObj], scaleCount(4)).forEach(x => items.push(x));
   // Réutiliser des mots anciens dans un nouveau contexte
   const older = [...state.words.values()].filter(w => !w.source || w.source !== `w${s.week}-discover`).filter(w => w.total > 0);
   const weak = older.sort((a, b) => priority(b) - priority(a)).slice(0, scaleCount(2));

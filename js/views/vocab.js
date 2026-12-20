@@ -77,7 +77,7 @@ function weekPage(el, key) {
     </div>
     <p class="lead">${t('{t} mots à apprendre cette semaine · {a} déjà dans tes révisions · {m} maîtrisés', { t: total, a: inDict.length, m: mastered })}</p>
     <div class="progress section" style="margin-top:16px"><i style="width:${total ? Math.round(mastered / total * 100) : 0}%"></i></div>
-    ${inDict.length ? `<div class="row wrap section" style="margin-top:20px"><button class="btn ghost" data-revise>${t('Réviser les mots de cette semaine')} ${icons.arrow}</button></div>` : ''}
+    ${inDict.length || g.week ? `<div class="row wrap section" style="margin-top:20px;gap:10px">${inDict.length ? `<button class="btn ghost" data-revise>${t('Réviser les mots de cette semaine')} ${icons.arrow}</button>` : ''}${g.week && g.program.length ? `<a class="btn ghost" href="#/shadow/words/${g.week}">${icons.mic} ${t('Shadowing des mots')}</a>` : ''}</div>` : ''}
     ${g.program.length ? `<h2 class="section" style="margin-top:32px">${t('Mots du programme')}</h2>
     <div class="list">${known.map(wordRow).join('')}${pending.map(v => `<div class="list-item pending">
         <span class="status-dot" style="background:var(--sand)"></span>

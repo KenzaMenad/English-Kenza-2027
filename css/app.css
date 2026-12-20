@@ -576,3 +576,8 @@ button.journal-kind { width: 100%; text-align: left; font: inherit; cursor: poin
 .cyc-form { display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 10px; }
 .cyc-form label { display: flex; flex-direction: column; gap: 4px; }
 .cyc-form input { width: 100%; }
+/* Shadowing */
+.shadow-text { font-size: 26px; line-height: 1.35; font-weight: 500; transition: filter .3s; }
+.shadow-text.word { font-size: 34px; }
+.shadow-text.blurred { filter: blur(7px); user-select: none; }
+.shadow-text .pw { cursor: default; }
