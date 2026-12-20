@@ -54,21 +54,36 @@ function markedHTML(text, matches) {
 // ---------- Correction par IA (Google Gemini, clé gratuite de l'utilisatrice) ----------
 const GEM = 'https://generativelanguage.googleapis.com/v1beta';
 export const hasAI = () => !!(state.settings.geminiKey || '').trim();
-async function gemFetch(path, body, timeoutMs = body ? 25000 : 8000) {
+// Mode « simple » (clé dans l'URL, corps en text/plain) : pas de requête de contrôle CORS.
+// Safari sur iPhone fait échouer cette requête de contrôle (« Load failed ») : on l'évite,
+// et on garde le mode avec en-tête en secours si Google refusait le format.
+let gemMode = 'simple';
+async function gemTry(path, body, timeoutMs, mode) {
   const key = state.settings.geminiKey.trim();
-  let r;
   const ctl = new AbortController();
   const timer = setTimeout(() => ctl.abort(), timeoutMs);
+  const url = GEM + path + (mode === 'simple' ? (path.includes('?') ? '&' : '?') + 'key=' + encodeURIComponent(key) : '');
   try {
-    r = await fetch(GEM + path, {
-      method: body ? 'POST' : 'GET',
-      headers: { 'x-goog-api-key': key, ...(body ? { 'Content-Type': 'application/json' } : {}) },
-      body: body ? JSON.stringify(body) : undefined,
-      signal: ctl.signal,
-    });
+    return await fetch(url, mode === 'simple'
+      ? { method: body ? 'POST' : 'GET', body: body ? JSON.stringify(body) : undefined, signal: ctl.signal }
+      : { method: body ? 'POST' : 'GET', headers: { 'x-goog-api-key': key, ...(body ? { 'Content-Type': 'application/json' } : {}) }, body: body ? JSON.stringify(body) : undefined, signal: ctl.signal });
   } catch (e) {
-    const err = new Error('net'); err.detail = ctl.signal.aborted ? 'délai dépassé' : String(e && e.message || e); throw err;
+    const err = new Error('net'); err.detail = ctl.signal.aborted ? 'délai dépassé' : String(e && e.message || e); err.aborted = ctl.signal.aborted; throw err;
   } finally { clearTimeout(timer); }
+}
+async function gemFetch(path, body, timeoutMs = body ? 25000 : 8000) {
+  let r;
+  try { r = await gemTry(path, body, timeoutMs, gemMode); }
+  catch (e) {
+    if (e.aborted) throw e;
+    gemMode = gemMode === 'simple' ? 'header' : 'simple';
+    r = await gemTry(path, body, timeoutMs, gemMode);
+  }
+  if (!r.ok && r.status === 400 && gemMode === 'simple' && body) {
+    // Format refusé en mode simple : on réessaie avec l'en-tête JSON classique.
+    const txt = await r.clone().text();
+    if (/json|payload|content.?type/i.test(txt) && !/key/i.test(txt)) { gemMode = 'header'; r = await gemTry(path, body, timeoutMs, gemMode); }
+  }
   if (!r.ok) {
     let msg = '';
     try { const j = await r.json(); msg = (j.error && (j.error.message || j.error.status)) || ''; } catch (e) { /* */ }
