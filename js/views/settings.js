@@ -68,10 +68,10 @@ export async function render(el) {
           <span>${t('Avec une clé gratuite Google Gemini, la correction repère toutes les fautes (mots, temps, prépositions, tournures pas naturelles) et explique en français. Sans clé, seul le correcteur de grammaire de base est utilisé.')}</span></div>
           <ol class="small muted" style="margin:10px 0 0 18px;padding:0;line-height:1.6">
             <li>${t('Ouvre')} <a href="https://aistudio.google.com/apikey" target="_blank" rel="noopener">aistudio.google.com/apikey</a> ${t('et connecte-toi avec ton compte Google.')}</li>
-            <li>${t('Touche « Create API key » (Créer une clé API), puis copie la clé (elle commence par AIza).')}</li>
+            <li>${t('Touche « Créer une clé API », ouvre la clé, puis copie-la avec l’icône des deux carrés.')}</li>
             <li>${t('Colle-la ci-dessous et touche « Enregistrer ».')}</li>
           </ol>
-          <div class="row" style="margin-top:12px;gap:8px"><input type="password" data-gkey value="${esc(s.geminiKey || '')}" placeholder="AIza…" autocomplete="off" style="flex:1"><button class="btn small" data-gsave>${t('Enregistrer')}</button></div>
+          <div class="row" style="margin-top:12px;gap:8px"><input type="password" data-gkey value="${esc(s.geminiKey || '')}" placeholder="AQ… ou AIza…" autocomplete="off" style="flex:1"><button class="btn small" data-gsave>${t('Enregistrer')}</button></div>
           <div class="tiny muted" data-gstate style="margin-top:8px">${s.geminiKey ? t('Clé enregistrée.') + (s.geminiModel ? ' ' + t('Modèle : {m}', { m: esc(s.geminiModel) }) : '') : t('Aucune clé pour l’instant.')}</div>
           <div class="tiny muted" style="margin-top:6px">${t('La clé reste sur cet appareil. Seule la phrase à corriger est envoyée à Google, quand tu touches « Corriger ma phrase ».')}</div>
         </div>

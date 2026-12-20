@@ -573,7 +573,7 @@ export const EN = {
  "Avec une clé gratuite Google Gemini, la correction repère toutes les fautes (mots, temps, prépositions, tournures pas naturelles) et explique en français. Sans clé, seul le correcteur de grammaire de base est utilisé.": "With a free Google Gemini key, the correction catches every mistake (words, tenses, prepositions, unnatural phrasing) and explains it. Without a key, only the basic grammar checker is used.",
  "Ouvre": "Open",
  "et connecte-toi avec ton compte Google.": "and sign in with your Google account.",
- "Touche « Create API key » (Créer une clé API), puis copie la clé (elle commence par AIza).": "Tap “Create API key”, then copy the key (it starts with AIza).",
+ "Touche « Créer une clé API », ouvre la clé, puis copie-la avec l’icône des deux carrés.": "Tap “Create API key”, open the key, then copy it with the two-squares icon.",
  "Colle-la ci-dessous et touche « Enregistrer ».": "Paste it below and tap “Save”.",
  "Clé enregistrée.": "Key saved.",
  "Modèle : {m}": "Model: {m}",
