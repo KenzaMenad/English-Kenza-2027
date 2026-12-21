@@ -46,6 +46,7 @@ export async function load() {
   state.packs = meta.packs || [];
   state.journal = meta.journal || [];
   state.cycle = meta.cycle || { periods: [] };
+  state.chats = meta.chats || [];
 }
 
 export function saveSettings(patch) {
@@ -63,6 +64,17 @@ export function saveJournal(entry) {
   saveMeta('journal');
   emit();
 }
+// ---------- Chat avec l'IA ----------
+export function saveChat(chat) {
+  const list = state.chats || (state.chats = []);
+  const i = list.findIndex(c => c.id === chat.id);
+  chat.updated = Date.now();
+  if (i >= 0) list.splice(i, 1);
+  list.unshift(chat);
+  state.chats = list.slice(0, 50);
+  saveMeta('chats');
+}
+export function deleteChat(id) { state.chats = (state.chats || []).filter(c => c.id !== id); saveMeta('chats'); emit(); }
 // ---------- Mon cycle (journal) ----------
 export function saveCycle(c) { state.cycle = c; saveMeta('cycle'); emit(); }
 
@@ -235,6 +247,7 @@ export function exportData() {
     packs: state.packs,
     journal: state.journal || [],
     cycle: state.cycle || { periods: [] },
+    chats: state.chats || [],
     words: [...state.words.values()],
   }, null, 2);
 }
@@ -252,6 +265,7 @@ export async function importData(json) {
   await db.put('meta', data.packs || [], 'packs');
   await db.put('meta', data.journal || [], 'journal');
   await db.put('meta', data.cycle || { periods: [] }, 'cycle');
+  await db.put('meta', data.chats || [], 'chats');
   await load();
   emit();
 }

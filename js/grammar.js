@@ -123,7 +123,7 @@ export async function pickModel(force = false) {
 }
 // fast : sans « réflexion » du modèle (réponse en 1-3 s au lieu de 10-30 s), pour les tâches simples.
 const noThinking = m => /gemini-(2\.5|flash-latest|flash-lite)/.test(m) && !/pro/.test(m) ? { thinkingConfig: { thinkingBudget: 0 } } : /gemini-[3-9]/.test(m) && /flash/.test(m) ? { thinkingConfig: { thinkingLevel: 'minimal' } } : {};
-async function generate(prompt, { fast = true } = {}) {
+export async function generate(prompt, { fast = true } = {}) {
   const base = { contents: [{ role: 'user', parts: [{ text: prompt }] }], generationConfig: { temperature: 0.2, responseMimeType: 'application/json' } };
   const list = state.settings.geminiModel ? [state.settings.geminiModel, ...(await modelCandidates()).filter(m => m !== state.settings.geminiModel)] : await modelCandidates();
   let last = null;
@@ -513,4 +513,37 @@ Reply ONLY with JSON: {"scene": "...", "notes": ["delivery for line 1", "deliver
     }
   }
   throw lastErr || new Error('http');
+}
+
+// ---------- Chat : une seule requête corrige le message ET répond ----------
+const jsonOf = j => {
+  const raw = (j.candidates?.[0]?.content?.parts || []).filter(p => !p.thought).map(p => p.text || '').join('');
+  try { return JSON.parse(raw.replace(/^```(?:json)?|```$/g, '').trim()); }
+  catch (e) { const m = raw.match(/\{[\s\S]*\}/); if (!m) { const err = new Error('http'); err.detail = 'réponse illisible'; throw err; } return JSON.parse(m[0]); }
+};
+export async function aiChatOpen(topic) {
+  const j = await generate(`You are Jake, a friendly American guy in his late twenties, chatting by text with a French friend who is learning American English (around B1). Topic or situation: """${topic}""".
+Start the conversation naturally with ONE short, warm message (1 or 2 sentences) that ends with an easy question. Use everyday spoken American English, natural expressions, no emojis overload.
+Reply ONLY with JSON: {"reply": "your message", "replyFr": "its French translation"}`);
+  const r = jsonOf(j);
+  return { reply: String(r.reply || '').trim(), replyFr: String(r.replyFr || '').trim() };
+}
+export async function aiChatTurn(history, text, topic = '') {
+  const fr = (state.settings.lang || 'fr') !== 'en';
+  const convo = history.slice(-16).map(m => `${m.role === 'ai' ? 'Jake' : 'Student'}: ${m.role === 'me' ? (m.natural || m.corrected || m.text) : m.text}`).join('\n');
+  const j = await generate(`You are Jake, a friendly American guy in his late twenties, chatting by text with a French friend (a woman, around B1) who is learning natural American English. You are also her discreet English coach.
+${topic ? `Topic or situation: """${topic}"""\n` : ''}Conversation so far:
+${convo || '(start)'}
+Her new message: """${text.trim()}"""
+1) CHECK her message: every mistake (grammar, tense, word choice, prepositions, articles, word order, spelling) and anything a native American would not say. If she wrote in French or mixed French, give the English version as "corrected".
+2) Give how a native American would naturally say the same thing (same meaning, relaxed spoken style).
+3) REPLY as Jake: 1 to 3 short sentences, natural spoken American English with useful everyday expressions, react to what she said and keep the conversation going (often with a question). Stay in character, never mention corrections in the reply.
+Reply ONLY with JSON: {"ok": true|false (true only if fully correct and natural enough), "corrected": "minimally corrected message (keep her words)", "natural": "the native way to say it", "errors": [{"wrong": "exact wrong part", "right": "fix", "why": "short explanation ${fr ? 'in French, tutoiement' : 'in English'}"}], "expressions": [{"en": "a useful expression from natural/reply", "fr": "French"}] (0 to 2), "reply": "Jake's message", "replyFr": "French translation of Jake's message"}. A missing final period or capital letter alone is not an error.`);
+  const r = jsonOf(j);
+  return {
+    ok: !!r.ok, corrected: String(r.corrected || text).trim(), natural: String(r.natural || '').trim(),
+    errors: Array.isArray(r.errors) ? r.errors.filter(e => e && (e.wrong || e.right)) : [],
+    expressions: Array.isArray(r.expressions) ? r.expressions.filter(e => e && e.en).slice(0, 2) : [],
+    reply: String(r.reply || '').trim(), replyFr: String(r.replyFr || '').trim(),
+  };
 }

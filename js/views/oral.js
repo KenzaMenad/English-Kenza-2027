@@ -85,6 +85,7 @@ export function render(el, params) {
     <div class="section">
       <div class="section-head"><div><div class="eyebrow">3 · ${t('Parler')}</div><div class="h2">${t('S’entraîner à parler')}</div></div></div>
       ${!sttSupported ? `<div class="notice" style="margin-bottom:16px">${t('La dictée vocale n’est pas disponible sur ce navigateur (elle fonctionne dans Chrome, Edge et Safari). Tu peux écrire tes réponses, puis les lire à voix haute.')}</div>` : ''}
+      <a class="card tone-apricot chat-cta" href="#/chat" style="display:flex;gap:12px;align-items:center;text-decoration:none;margin-bottom:16px">${icons.chat}<div class="grow"><b>${t('Chat avec l’IA')}</b><div class="small muted">${t('Discute avec Jake, un ami américain : chaque message est corrigé et rendu plus naturel. Tu peux ensuite réécouter la conversation.')}</div></div>${icons.arrow}</a>
       <div class="grid two compact">
         <button class="card stack tone-auto" data-practice="timed" style="text-align:left;cursor:pointer">${icons.clock}<div class="h2" style="font-size:22px">${t('Réflexes chronométrés')}</div><div class="small muted">${t('Une phrase en français, quelques secondes pour la dire en anglais.')}</div></button>
         <button class="card stack tone-auto" data-practice="quick" style="text-align:left;cursor:pointer">${icons.translate}<div class="h2" style="font-size:22px">${t('Traduction spontanée')}</div><div class="small muted">${t('Dis la phrase en anglais sans réfléchir trop longtemps.')}</div></button>

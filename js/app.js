@@ -36,8 +36,9 @@ const ROUTES = {
   listen: () => import('./views/listen.js'),
   journal: () => import('./views/journal.js'),
   shadow: () => import('./views/shadow.js'),
+  chat: () => import('./views/chat.js'),
 };
-const NAV_OF = { '': 'home', program: 'program', session: 'program', vocab: 'vocab', review: 'review', oral: 'speak', express: 'review', listen: 'speak', shadow: 'speak', journal: 'journal', progress: 'progress', settings: 'settings' };
+const NAV_OF = { '': 'home', program: 'program', session: 'program', vocab: 'vocab', review: 'review', oral: 'speak', express: 'review', listen: 'speak', shadow: 'speak', chat: 'speak', journal: 'journal', progress: 'progress', settings: 'settings' };
 
 function shell() {
   document.getElementById('app').innerHTML = `
@@ -88,7 +89,7 @@ async function route() {
   document.querySelectorAll('[data-nav]').forEach(a => a.classList.toggle('active', a.dataset.nav === NAV_OF[name || '']));
   // Partie en cours (la version couleurs donne une couleur à chaque partie).
   const kindOf = id => /remember/.test(id || '') ? 'review' : /speak/.test(id || '') ? 'speak' : 'discover';
-  document.documentElement.dataset.section = name === 'session' ? kindOf(params[0]) : ({ program: 'program', vocab: 'vocab', review: 'review', express: 'review', oral: 'speak', listen: 'speak', shadow: 'speak', journal: 'journal', progress: 'progress', settings: 'settings' })[name] || 'home';
+  document.documentElement.dataset.section = name === 'session' ? kindOf(params[0]) : ({ program: 'program', vocab: 'vocab', review: 'review', express: 'review', oral: 'speak', listen: 'speak', shadow: 'speak', chat: 'speak', journal: 'journal', progress: 'progress', settings: 'settings' })[name] || 'home';
   const page = document.createElement('div');
   page.className = 'page';
   main.appendChild(page);
