@@ -97,8 +97,8 @@ function correctionHTML(m, i) {
   return `<div class="chat-corr ${m.ok ? 'ok' : 'ko'}">
     ${m.ok ? `<div class="tiny">${icons.check} ${t('Correct !')}</div>` : ''}
     ${!m.ok && m.errors && m.errors.length ? `<ul class="corr-list">${m.errors.map(e => `<li>${e.wrong ? `<b>${esc(e.wrong)}</b> → ` : ''}<b class="corr-fix">${esc(e.right || '')}</b>${e.why ? `<div class="tiny muted">${esc(e.why)}</div>` : ''}</li>`).join('')}</ul>` : ''}
-    ${!m.ok && m.corrected && m.corrected !== m.text ? `<div class="tiny muted">${t('Phrase corrigée :')}</div><div class="row" style="gap:6px;align-items:center"><div class="grow">${esc(m.corrected)}</div><button class="icon-btn small" data-say-txt="${esc(m.corrected)}" data-g="f" aria-label="${t('Écouter')}">${icons.sound}</button></div>` : ''}
-    ${m.natural && m.natural !== m.corrected ? `<div class="tiny muted" style="margin-top:6px">✨ ${t('Plus naturel :')}</div><div class="row" style="gap:6px;align-items:center"><div class="grow natural">${esc(m.natural)}</div><button class="icon-btn small" data-say-txt="${esc(m.natural)}" data-g="f" aria-label="${t('Écouter')}">${icons.sound}</button></div>` : ''}
+    ${!m.ok && m.corrected && m.corrected !== m.text ? `<div class="tiny muted">${t('Phrase corrigée :')}</div><div class="row" style="gap:6px;align-items:center"><div class="grow en">${highlightHTML(m.corrected, { tapAll: true })}</div><button class="icon-btn small" data-say-txt="${esc(m.corrected)}" data-g="f" aria-label="${t('Écouter')}">${icons.sound}</button></div>` : ''}
+    ${m.natural && m.natural !== m.corrected ? `<div class="tiny muted" style="margin-top:6px">✨ ${t('Plus naturel :')}</div><div class="row" style="gap:6px;align-items:center"><div class="grow natural en">${highlightHTML(m.natural, { tapAll: true })}</div><button class="icon-btn small" data-say-txt="${esc(m.natural)}" data-g="f" aria-label="${t('Écouter')}">${icons.sound}</button></div>` : ''}
     ${m.expressions && m.expressions.length ? `<div class="row wrap" style="gap:6px;margin-top:8px">${m.expressions.map((x, k) => `<button class="chip small" data-addexp="${i}:${k}">＋ ${esc(x.en)}</button>`).join('')}</div>` : ''}
   </div>`;
 }
@@ -111,7 +111,7 @@ function conversation(el, chat) {
         <div class="bubble-msg"><div class="en">${highlightHTML(m.text, { tapAll: true })}</div>${m.fr ? `<div class="fr">${esc(m.fr)}</div>` : ''}</div>
         <div class="line-tools"><button class="icon-btn small" data-say-i="${i}" aria-label="${t('Écouter')}">${icons.sound}</button></div></div></div></div>`
     : `<div class="line right" data-i="${i}"><div class="msg"><div class="bubble-row">
-        <div class="bubble-msg"><div class="en">${esc(m.text)}</div></div></div>${correctionHTML(m, i)}</div></div>`;
+        <div class="bubble-msg"><div class="en">${highlightHTML(m.text, { tapAll: true })}</div></div></div>${correctionHTML(m, i)}</div></div>`;
 
   function draw() {
     el.innerHTML = `

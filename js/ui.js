@@ -110,7 +110,9 @@ export function wordPopover(anchor, wordOrEntry, { known = true } = {}) {
   const showAdd = () => {
     const ex = state.words.get(wordId(w.en));
     if (ex) return addedView(ex);
-    actions.innerHTML = `<button class="btn small" data-add>${icons.plus} ${t('Ajouter à mon vocabulaire')}</button>`;
+    actions.innerHTML = `<div class="add-ask"><div class="small" style="font-weight:600;margin-bottom:8px">${t('Ajouter ce mot à ton vocabulaire ?')}</div>
+      <div class="row" style="gap:8px"><button class="btn small" data-add>${icons.plus} ${t('Oui, l’ajouter')}</button><button class="btn small ghost" data-no>${t('Non merci')}</button></div></div>`;
+    actions.querySelector('[data-no]').addEventListener('click', () => closePopover());
     actions.querySelector('[data-add]').addEventListener('click', () => {
       const wk = currentWeek();
       const word = addWord({ ...w, ex: (w.ex || '').replace(/\[|\]/g, ''), theme: fromProgram ? w.theme : 'Mes mots', week: fromProgram ? undefined : wk }, fromProgram ? 'dialogue' : 'custom');

@@ -933,4 +933,7 @@ export const EN = {
   "Cuisine et restos": "Food and restaurants",
   "Entretien d’embauche": "Job interview",
   "Organiser une sortie": "Making plans",
+  "Ajouter ce mot à ton vocabulaire ?": "Add this word to your vocabulary?",
+  "Oui, l’ajouter": "Yes, add it",
+  "Non merci": "No thanks",
 };
